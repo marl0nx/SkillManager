@@ -8,17 +8,33 @@ const { agents } = useAgents()
 const toast = useToast()
 
 const tab = ref<'installed' | 'catalog'>('installed')
+const runtime = useMcpRuntime()
 const catalogQuery = ref('')
+const catalogFilter = ref<'all' | 'official' | 'verified'>('all')
+const catalogCategory = ref('all')
+const health = ref<Record<string, { ok: boolean, text: string }>>({})
+const busy = ref<string | null>(null)
+const preflight = ref<{ ok: boolean, message: string, pinnedArgs?: string[] } | null>(null)
+const preflighting = ref(false)
+const envSecrets = ref(false)
 const catalog = ref<McpCatalogEntry[]>([])
 const catalogLoading = ref(false)
 const catalogLoaded = ref(false)
 const detail = ref<McpCatalogDetail | null>(null)
 const detailLoading = ref(false)
 
+const filteredCatalog = computed(() => {
+  return catalog.value
+    .filter(e => catalogFilter.value === 'all' || (catalogFilter.value === 'official' ? e.official : e.verified))
+    .filter(e => catalogCategory.value === 'all' || e.category === catalogCategory.value)
+})
+
+const catalogCategories = computed(() => [...new Set(catalog.value.map(e => e.category).filter(Boolean))].sort() as string[])
+
 async function loadCatalog() {
   catalogLoading.value = true
   try {
-    catalog.value = await $fetch<McpCatalogEntry[]>('/api/mcp/catalog/search', { query: { q: catalogQuery.value } })
+    catalog.value = await runtime.searchCatalog(catalogQuery.value)
     catalogLoaded.value = true
   } catch (error) {
     toast.add({ title: 'Catalog unavailable', description: (error as Error).message, color: 'error' })
@@ -31,12 +47,65 @@ async function openCatalogEntry(entry: McpCatalogEntry) {
   detail.value = { ...entry }
   detailLoading.value = true
   try {
-    detail.value = await $fetch<McpCatalogDetail>(`/api/mcp/catalog/${entry.slug}`)
+    detail.value = await runtime.catalogDetail(entry.slug)
   } catch {
     // keep the card data when the detail page cannot be loaded
   } finally {
     detailLoading.value = false
   }
+}
+
+async function runPreflight() {
+  if (!form.command.trim()) return
+  preflighting.value = true
+  preflight.value = null
+  try {
+    preflight.value = await runtime.preflight({ transport: form.transport, command: form.command.trim(), args: form.argsText.split(/\s+/).filter(Boolean) })
+  } catch (error) {
+    preflight.value = { ok: false, message: (error as Error).message }
+  } finally {
+    preflighting.value = false
+  }
+}
+
+function applyPinned() {
+  if (preflight.value?.pinnedArgs) form.argsText = preflight.value.pinnedArgs.join(' ')
+}
+
+async function runHealth(agent: AgentId, name: string) {
+  busy.value = `${agent}/${name}`
+  try {
+    const server = await getServer(agent, name)
+    const res = await runtime.health({ transport: server.transport, command: server.command, args: server.args, env: server.env })
+    health.value = { ...health.value, [`${agent}/${name}`]: { ok: res.ok, text: res.ok ? `${res.serverInfo?.name ?? 'server'} ${res.serverInfo?.version ?? ''} · ${res.durationMs} ms` : (res.error ?? 'failed') } }
+  } catch (error) {
+    health.value = { ...health.value, [`${agent}/${name}`]: { ok: false, text: (error as Error).message } }
+  } finally {
+    busy.value = null
+  }
+}
+
+async function installAndSave() {
+  if (!canSave.value) return
+  const args = form.argsText.split(/\s+/).filter(Boolean)
+  if (form.transport === 'stdio') {
+    const check = await runtime.preflight({ transport: form.transport, command: form.command.trim(), args })
+    if (!check.ok) {
+      toast.add({ title: 'Install failed', description: check.message, color: 'error' })
+      return
+    }
+    busy.value = 'install'
+    try {
+      const res = await runtime.install({ transport: form.transport, command: form.command.trim(), args })
+      if (!res.ok) {
+        toast.add({ title: 'Install failed', description: res.output.slice(-300), color: 'error' })
+        return
+      }
+    } finally {
+      busy.value = null
+    }
+  }
+  await onSave()
 }
 
 function useCatalogSuggestion() {
@@ -115,6 +184,7 @@ function openEditor(server?: McpServerSummary) {
     form.envText = ''
     form.targets = []
   }
+  preflight.value = null
   editorOpen.value = true
 }
 
@@ -282,6 +352,25 @@ async function onToggle(server: McpServerSummary, agent: AgentId) {
           :loading="catalogLoading"
         />
       </form>
+      <div class="flex flex-wrap gap-1.5 items-center -mt-2">
+        <button
+          v-for="f in [{ label: 'All', value: 'all' }, { label: 'Official', value: 'official' }, { label: 'Verified', value: 'verified' }]"
+          :key="f.value"
+          type="button"
+          class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+          :class="catalogFilter === f.value ? 'border-primary/30 bg-primary/10 text-primary' : 'border-default bg-elevated/50 text-toned hover:text-highlighted'"
+          @click="catalogFilter = f.value as 'all' | 'official' | 'verified'"
+        >
+          {{ f.label }}
+        </button>
+        <USelect
+          v-model="catalogCategory"
+          :items="[{ label: 'All categories', value: 'all' }, ...catalogCategories.map(c => ({ label: c, value: c }))]"
+          class="w-52"
+          size="xs"
+        />
+        <span class="text-xs text-muted ml-auto">{{ filteredCatalog.length }} of {{ catalog.length }}</span>
+      </div>
       <p class="text-xs text-muted -mt-2">
         Catalog data comes from agenticskills.io. Entries are only added to configs after you review and save them; nothing is installed or executed.
       </p>
@@ -464,6 +553,21 @@ async function onToggle(server: McpServerSummary, agent: AgentId) {
               name="i-lucide-plug"
               class="size-3"
             />{{ server.installedIn.length }} agent{{ server.installedIn.length === 1 ? '' : 's' }}</span>
+            <button
+              v-if="server.transport === 'stdio'"
+              type="button"
+              class="ml-auto inline-flex items-center gap-1 text-muted hover:text-highlighted disabled:opacity-50"
+              :disabled="busy === `${server.installedIn[0]}/${server.name}`"
+              :title="health[`${server.installedIn[0]}/${server.name}`]?.text ?? 'Run MCP health check'"
+              @click.stop="runHealth(server.installedIn[0]!, server.name)"
+            >
+              <UIcon
+                name="i-lucide-heart-pulse"
+                class="size-3"
+                :class="health[`${server.installedIn[0]}/${server.name}`]?.ok === false ? 'text-error' : health[`${server.installedIn[0]}/${server.name}`]?.ok ? 'text-success' : ''"
+              />
+              {{ busy === `${server.installedIn[0]}/${server.name}` ? 'Checking…' : health[`${server.installedIn[0]}/${server.name}`] ? (health[`${server.installedIn[0]}/${server.name}`]?.ok ? 'Healthy' : 'Unhealthy') : 'Health' }}
+            </button>
           </footer>
         </article>
       </div>
@@ -650,13 +754,70 @@ async function onToggle(server: McpServerSummary, agent: AgentId) {
             label="Environment"
             hint="One KEY=value per line. Values are written to the agent config in plain text."
           >
-            <UTextarea
-              v-model="form.envText"
-              :rows="3"
-              class="w-full font-mono text-xs"
-              placeholder="API_KEY=..."
-            />
+            <div class="relative">
+              <UTextarea
+                v-model="form.envText"
+                :rows="3"
+                :class="['w-full font-mono text-xs', envSecrets ? '[-webkit-text-security:disc]' : '']"
+                placeholder="API_KEY=..."
+              />
+              <UButton
+                class="absolute top-1.5 right-1.5"
+                size="xs"
+                color="neutral"
+                variant="ghost"
+                square
+                :icon="envSecrets ? 'i-lucide-eye' : 'i-lucide-eye-off'"
+                :aria-label="envSecrets ? 'Show environment values' : 'Hide environment values'"
+                @click="envSecrets = !envSecrets"
+              />
+            </div>
           </UFormField>
+          <div
+            v-if="form.transport === 'stdio'"
+            class="rounded-lg border border-default bg-default/40 p-3 flex flex-col gap-2"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-medium text-highlighted">
+                Local checks
+              </p>
+              <UButton
+                size="xs"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-stethoscope"
+                label="Check command"
+                :loading="preflighting"
+                :disabled="!form.command.trim()"
+                @click="runPreflight"
+              />
+            </div>
+            <p
+              v-if="preflight"
+              class="text-xs"
+              :class="preflight.ok ? 'text-muted' : 'text-error'"
+            >
+              {{ preflight.message }}
+            </p>
+            <div
+              v-if="preflight?.pinnedArgs"
+              class="flex items-center justify-between gap-2"
+            >
+              <p class="text-xs text-muted">
+                Pin version: <code class="font-mono">{{ preflight.pinnedArgs.join(' ') }}</code>
+              </p>
+              <UButton
+                size="xs"
+                label="Use pinned"
+                color="neutral"
+                variant="ghost"
+                @click="applyPinned"
+              />
+            </div>
+            <p class="text-[11px] text-muted">
+              Install downloads the package (npm/pip) and does not run the server. A health check runs one MCP initialize handshake.
+            </p>
+          </div>
           <UFormField
             label="Agents"
             required
@@ -696,6 +857,16 @@ async function onToggle(server: McpServerSummary, agent: AgentId) {
             :loading="saving"
             :disabled="!canSave"
             @click="onSave"
+          />
+          <UButton
+            v-if="form.transport === 'stdio'"
+            label="Install & save"
+            icon="i-lucide-download"
+            color="neutral"
+            variant="outline"
+            :loading="busy === 'install'"
+            :disabled="!canSave"
+            @click="installAndSave"
           />
         </div>
       </template>

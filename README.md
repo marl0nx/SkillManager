@@ -14,7 +14,7 @@ Skills stay plain files: a folder with a `SKILL.md` (YAML frontmatter + Markdown
 - **Discover** from [skills.sh](https://skills.sh) and [agenticskills.io](https://agenticskills.io), or install from any git repository (`owner/repo`, `owner/repo@skill`, URL, local path).
 - **Import / Export** as zip archive or JSON bundle.
 - **Tags, search, filters** by agent, tag and recency.
-- **MCP servers** — read, edit, sync, toggle and remove `mcpServers` entries across the agent configs (JSON and Codex TOML), with conflict detection. A catalog tab searches the agenticskills.io MCP directory and pre-fills the editor from its setup snippet. Nothing is installed or executed.
+- **MCP servers** — read, edit, sync, toggle and remove `mcpServers` entries across the agent configs (JSON and Codex TOML), with conflict detection. A catalog tab searches the full agenticskills.io MCP directory (181 entries, Official/Verified filters) and pre-fills the editor from its setup snippet. Before saving, "Check command" resolves the package version (pinning), "Install & save" downloads the package without running it, and a per-server health check runs one MCP `initialize` handshake.
 - **Session lifecycle** – `skillmgr open` starts the UI and stops the server when the page closes.
 
 ## Install

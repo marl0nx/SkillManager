@@ -9,12 +9,19 @@ export interface McpCatalogEntry {
   category?: string
   official: boolean
   verified: boolean
+  transport: string[]
+  language?: string
+  requiresApiKey: boolean
+  trustLevel?: string
+  stars?: number
+  githubUrl?: string
   tags: string[]
-  popularity?: string
   url: string
 }
 
 export interface McpCatalogDetail extends McpCatalogEntry {
   suggested?: Omit<McpInput, 'targets'>
   snippet?: string
+  configs?: Array<{ label: string, file?: string, code: string }>
+  configSource?: string
 }
