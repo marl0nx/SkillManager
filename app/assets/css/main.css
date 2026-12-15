@@ -187,82 +187,116 @@
 
 /* Page-load intro (app/components/IntroSplash.vue). Kept global because the
    eslint Tailwind plugin cannot see classes defined in scoped component CSS. */
-.intro-swoosh {
-  position: absolute;
-  border-radius: 999px;
-  pointer-events: none;
-  background: conic-gradient(from 200deg, transparent 0deg, rgb(251 248 243 / 0.28) 60deg, transparent 120deg);
-  filter: blur(22px);
-  opacity: 0;
-}
-.intro-swoosh-a {
-  width: 120vmax;
-  height: 34vmax;
-  transform: rotate(-24deg) translateX(-60vmax) scaleX(0.2);
-  animation: intro-swoosh-a 1.15s cubic-bezier(0.22, 0.9, 0.25, 1) 60ms both;
-}
-.intro-swoosh-b {
-  width: 90vmax;
-  height: 20vmax;
-  background: conic-gradient(from 20deg, transparent 0deg, rgb(251 248 243 / 0.16) 50deg, transparent 110deg);
-  transform: rotate(18deg) translateX(60vmax) scaleX(0.2);
-  animation: intro-swoosh-b 1.2s cubic-bezier(0.22, 0.9, 0.25, 1) 180ms both;
-}
-@keyframes intro-swoosh-a {
-  0% { opacity: 0; transform: rotate(-24deg) translateX(-60vmax) scaleX(0.2); }
-  35% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(-24deg) translateX(60vmax) scaleX(1.4); }
-}
-@keyframes intro-swoosh-b {
-  0% { opacity: 0; transform: rotate(18deg) translateX(60vmax) scaleX(0.2); }
-  40% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(18deg) translateX(-60vmax) scaleX(1.5); }
-}
-
-.intro-logo {
-  animation: intro-logo-in 780ms cubic-bezier(0.16, 1.4, 0.3, 1) 260ms both;
-  transform-origin: center;
-}
-@keyframes intro-logo-in {
-  0% { opacity: 0; transform: scale(0.2) rotate(-24deg); filter: blur(12px); }
-  55% { opacity: 1; transform: scale(1.18) rotate(6deg); filter: blur(0); }
-  75% { transform: scale(0.94) rotate(-2deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0); }
-}
-
-.intro-word {
-  animation: intro-word-in 620ms cubic-bezier(0.2, 0.8, 0.2, 1) 620ms both;
-}
-@keyframes intro-word-in {
-  0% { opacity: 0; transform: translateY(18px); letter-spacing: 0.12em; }
-  100% { opacity: 1; transform: translateY(0); letter-spacing: normal; }
-}
-
-.intro-spark {
+/* Agent marks: sit on a ring around the logo, the ring turns clockwise from
+   the first frame, then each mark leaves its place and spirals inward. */
+/* Two nested elements so orbit and descent can animate independently:
+   the outer ring rotates clockwise on the shared clock; the inner mark fades
+   in, then at --at switches to the inward spiral. */
+.intro-mark {
   position: absolute;
   left: 50%;
   top: 50%;
-  margin: -3px 0 0 -3px;
-  border-radius: 50%;
-  background: #FBF8F3;
-  box-shadow: 0 0 12px rgb(251 248 243 / 0.7);
-  opacity: 0;
-  animation: intro-spark-fly 900ms cubic-bezier(0.15, 0.85, 0.3, 1) var(--delay) both;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  animation: intro-ring-spin var(--spin) linear both;
+  will-change: transform;
 }
-@keyframes intro-spark-fly {
-  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
-  15% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1); }
+/* Use the same explicit 60deg/s constant as the TS side (ORBIT_SPEED). */
+@keyframes intro-ring-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(var(--spin-angle)); }
+}
+.intro-mark > * {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  opacity: 0;
+  animation:
+    intro-mark-fade 400ms ease-out both,
+    intro-mark-orbit var(--spin) linear both,
+    intro-mark-descent var(--dur) cubic-bezier(0.45, 0, 0.85, 0.55) var(--at) both;
+  will-change: transform, opacity;
+}
+/* Counter-rotate the mark so it stays upright while the ring turns. */
+.intro-mark > * > * {
+  animation: intro-mark-upright var(--spin) linear both;
+}
+@keyframes intro-mark-upright {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(calc(-1 * var(--spin-angle))); }
+}
+@keyframes intro-mark-fade {
+  0% { opacity: 0; }
+  100% { opacity: 0.9; }
+}
+/* Orbit position relative to the spinning ring: start angle minus the ring
+   rotation, so the mark stays put until it leaves. */
+@keyframes intro-mark-orbit {
+  0% { transform: rotate(var(--start)) translateX(var(--r)) rotate(calc(-1 * var(--start))); }
+  100% { transform: rotate(calc(var(--start) - var(--spin-angle))) translateX(var(--r)) rotate(calc(-1 * (var(--start) - var(--spin-angle)))); }
+}
+@keyframes intro-mark-descent {
+  0% { transform: rotate(var(--angle)) translateX(var(--r)) rotate(calc(-1 * var(--angle))) scale(1); }
+  100% { transform: rotate(calc(var(--angle) + 55deg)) translateX(0) rotate(calc(-1 * (var(--angle) + 55deg))) scale(0.3); }
 }
 
+/* Logo is visible from the start, pulses briefly on each landing, then shakes and flashes. */
+.intro-logo {
+  transform-origin: center;
+  animation: intro-logo-in 500ms cubic-bezier(0.2, 0.9, 0.25, 1) 80ms both, intro-shake 620ms cubic-bezier(0.36, 0.07, 0.19, 0.97) var(--shake-at) both;
+}
+@keyframes intro-logo-in {
+  0% { opacity: 0; transform: scale(0.7); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes intro-shake {
+  0% { transform: translate(0, 0) rotate(0); filter: brightness(1); }
+  8% { transform: translate(-7px, 2px) rotate(-3deg); filter: brightness(1.6); }
+  16% { transform: translate(6px, -3px) rotate(2.5deg); filter: brightness(1.35); }
+  24% { transform: translate(-5px, 2px) rotate(-2deg); filter: brightness(1.15); }
+  32% { transform: translate(4px, -2px) rotate(1.5deg); }
+  42% { transform: translate(-3px, 1px) rotate(-1deg); }
+  54% { transform: translate(2px, -1px) rotate(0.6deg); }
+  68% { transform: translate(-1px, 0) rotate(-0.3deg); }
+  100% { transform: translate(0, 0) rotate(0); filter: brightness(1); }
+}
+
+/* Thin ripple ring on the final landing. */
+.intro-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9rem;
+  height: 9rem;
+  margin: -4.5rem 0 0 -4.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--ui-text-highlighted);
+  animation: intro-ring 700ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--at) both;
+}
+@keyframes intro-ring {
+  0% { opacity: 0; transform: scale(0.95); }
+  15% { opacity: 0.35; }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+
+.intro-word {
+  animation: intro-word 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms both;
+}
+@keyframes intro-word {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Curtain lifts away: fades and scales up slightly like a curtain. */
 .intro-leaving {
-  animation: intro-curtain 700ms cubic-bezier(0.75, 0, 0.25, 1) both;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  animation: intro-curtain 700ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  pointer-events: none;
 }
 @keyframes intro-curtain {
-  to { clip-path: polygon(0 0, 100% 0, 100% 0, 100% 0); }
+  to { opacity: 0; transform: scale(1.04); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro-swoosh, .intro-logo, .intro-word, .intro-spark, .intro-leaving { animation: none !important; }
+  .intro-mark, .intro-logo, .intro-ring, .intro-word, .intro-leaving { animation: none !important; }
 }

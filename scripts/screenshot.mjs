@@ -13,7 +13,7 @@ const base = process.argv[2] ?? 'http://127.0.0.1:4321'
 const token = process.argv[3] ?? ''
 const pages = [
   ['/', 'skills.png', null],
-  ['/discover', 'discover.png', 'frontend'],
+  ['/mcp', 'mcp.png', null],
   ['/transfer', 'transfer.png', null],
   ['/settings', 'settings.png', null]
 ]

@@ -111,7 +111,9 @@ async function isOurServer(url: string): Promise<boolean> {
 async function cmdOpen(options: CliOptions): Promise<void> {
   const port = await findFreePort(options.port)
   const url = `http://127.0.0.1:${port}`
-  const token = randomBytes(24).toString('hex')
+  // A fresh random key per session: the page gets it once via ?token= and the
+  // API requires it as an httpOnly cookie, so other local programs cannot call it.
+  const token = randomBytes(32).toString('hex')
   const pageUrl = `${url}/?token=${token}`
   const s = spinner()
   s.start('Starting Skill Manager')

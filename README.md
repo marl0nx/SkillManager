@@ -11,9 +11,10 @@ Skills stay plain files: a folder with a `SKILL.md` (YAML frontmatter + Markdown
 - **All agents at a glance** – global store (`~/.agents/skills`) plus Claude Code, OpenCode, Codex, Cursor, Windsurf, Cline, Gemini CLI and GitHub Copilot.
 - **Create and edit** skills with frontmatter, tags, license and a Markdown body. Extra files in the folder are kept.
 - **Sync between agents** as copy or symlink, with conflict detection when copies differ.
-- **Discover** from [skills.sh](https://skills.sh) and [agenticskills.io](https://agenticskills.io), or install from any git repository (`owner/repo`, `owner/repo@skill`, URL, local path).
+- **Catalog tab** on the Skills page: search the full [agenticskills.io](https://agenticskills.io) skills directory (207 entries, S/A rank and category filters) or install from any git repository (`owner/repo`, `owner/repo@skill`, URL, local path).
 - **Import / Export** as zip archive or JSON bundle.
 - **Tags, search, filters** by agent, tag and recency.
+- **MCP servers** — read, edit, sync, toggle and remove `mcpServers` entries across the agent configs (JSON and Codex TOML), with conflict detection. A catalog tab searches the full agenticskills.io MCP directory (181 entries, Official/Verified filters) and pre-fills the editor from its setup snippet. Before saving, "Check command" resolves the package version (pinning), "Install & save" downloads the package without running it, and a per-server health check runs one MCP `initialize` handshake.
 - **Session lifecycle** – `skillmgr open` starts the UI and stops the server when the page closes.
 
 ## Install
@@ -109,9 +110,9 @@ Tags are stored in the `SKILL.md` frontmatter under `x-skillmgr-tags` so the fil
 
 ## Screens
 
-| Discover | Import / Export |
+| MCP servers | Import / Export |
 | --- | --- |
-| ![Discover](docs/assets/discover.png) | ![Transfer](docs/assets/transfer.png) |
+| ![MCP servers](docs/assets/mcp.png) | ![Transfer](docs/assets/transfer.png) |
 
 ![Settings](docs/assets/settings.png)
 
@@ -130,3 +131,20 @@ See [AGENTS.md](AGENTS.md) for architecture, conventions and the dependency patc
 ## License
 
 MIT
+
+## Brand marks
+
+Agent marks are rendered from the [Simple Icons](https://simpleicons.org) collection (`@iconify-json/simple-icons`, CC0 1.0) as monochrome glyphs; the global store uses a Lucide globe.
+
+| Agent | Icon | Source |
+| --- | --- | --- |
+| Claude Code | `claude` | [Simple Icons / Anthropic](https://simpleicons.org/?q=claude) |
+| Codex | `openai` | [Simple Icons / OpenAI](https://simpleicons.org/?q=openai) |
+| OpenCode | `opencode` | [Simple Icons / OpenCode](https://simpleicons.org/?q=opencode) |
+| Cursor | `cursor` | [Simple Icons / Cursor](https://simpleicons.org/?q=cursor) |
+| Windsurf | `windsurf` | [Simple Icons / Windsurf](https://simpleicons.org/?q=windsurf) |
+| Cline | `cline` | [Simple Icons / Cline](https://simpleicons.org/?q=cline) |
+| Gemini CLI | `googlegemini` | [Simple Icons / Google Gemini](https://simpleicons.org/?q=googlegemini) |
+| GitHub Copilot | `githubcopilot` | [Simple Icons / GitHub Copilot](https://simpleicons.org/?q=githubcopilot) |
+
+The SVG paths themselves are CC0 (no copyright), but the names and logos are trademarks of their owners. Skill Manager is not affiliated with or endorsed by any of them; the marks are used only to identify which agent a skill is installed for. If a trademark owner objects, the mark is removed and the agent falls back to a generic icon.

@@ -11,7 +11,7 @@ onMounted(() => {
 
 const nav = computed(() => [
   { label: 'Skills', to: '/', icon: 'i-lucide-library', active: route.path === '/' },
-  { label: 'Discover', to: '/discover', icon: 'i-lucide-compass', active: route.path.startsWith('/discover') },
+  { label: 'MCP', to: '/mcp', icon: 'i-lucide-plug', active: route.path.startsWith('/mcp') },
   { label: 'Import / Export', to: '/transfer', icon: 'i-lucide-arrow-down-up', active: route.path.startsWith('/transfer') },
   { label: 'Settings', to: '/settings', icon: 'i-lucide-sliders-horizontal', active: route.path.startsWith('/settings') }
 ])
@@ -93,10 +93,7 @@ const relative = (iso: string) => new Intl.RelativeTimeFormat('en', { numeric: '
             v-else
             class="mt-2 text-[12px] text-dimmed"
           >
-            No skills yet. <NuxtLink
-              to="/discover"
-              class="text-primary hover:underline"
-            >Discover one</NuxtLink>.
+            No skills yet. Add one or browse the catalog.
           </p>
           <p class="mt-3 pt-2 border-t border-default/70 text-[11px] text-muted">
             {{ skills.length }} skills on disk

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AGENT_TINTS, agentIcon } from '~/utils/agent-icons'
+import { AGENT_TINTS } from '~/utils/agent-icons'
 
 const { agents } = useAgents()
 const { managed } = useHeartbeat()
@@ -34,10 +34,12 @@ const home = computed(() => agents.value.find(a => a.id === 'global')?.dir ?? '.
         >
           <div class="flex items-center gap-3 min-w-0">
             <span class="size-8 rounded-lg border border-default bg-default/60 flex items-center justify-center shrink-0">
-              <UIcon
-                :name="agentIcon(agent.id)"
-                :class="['size-4', agent.installed ? AGENT_TINTS[agent.id] : 'text-dimmed']"
-              />
+              <span :class="['inline-flex', agent.installed ? AGENT_TINTS[agent.id] : 'text-dimmed']">
+                <AgentLogo
+                  :agent="agent.id"
+                  class="size-4"
+                />
+              </span>
             </span>
             <div class="min-w-0">
               <p class="text-sm font-medium text-highlighted">
