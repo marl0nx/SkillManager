@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AgentId } from '#shared/types'
-import { AGENT_TINTS, agentIcon } from '~/utils/agent-icons'
+import { AGENT_TINTS } from '~/utils/agent-icons'
 
 const props = defineProps<{
   agent: AgentId
@@ -22,8 +22,8 @@ const short = computed(() => (props.compact ? label.value.split(' ')[0] : label.
         ? 'border-primary/30 bg-primary/10 text-primary'
         : 'border-default bg-elevated/60 text-toned'"
     >
-      <UIcon
-        :name="agentIcon(agent)"
+      <AgentLogo
+        :agent="agent"
         class="size-3"
         :class="active ? '' : AGENT_TINTS[agent]"
       />

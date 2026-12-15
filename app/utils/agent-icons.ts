@@ -6,14 +6,14 @@ import type { AgentId } from '#shared/types'
  */
 export const AGENT_ICONS: Record<AgentId, string> = {
   global: 'i-lucide-globe',
-  claude: 'i-lucide-sparkles',
-  opencode: 'i-lucide-terminal',
-  codex: 'i-lucide-braces',
-  cursor: 'i-lucide-mouse-pointer-2',
-  windsurf: 'i-lucide-waves',
-  cline: 'i-lucide-chevrons-right',
-  gemini: 'i-lucide-gem',
-  copilot: 'i-lucide-github'
+  claude: 'i-simple-icons-claude',
+  opencode: 'i-simple-icons-opencode',
+  codex: 'i-simple-icons-openai',
+  cursor: 'i-simple-icons-cursor',
+  windsurf: 'i-simple-icons-windsurf',
+  cline: 'i-simple-icons-cline',
+  gemini: 'i-simple-icons-googlegemini',
+  copilot: 'i-simple-icons-githubcopilot'
 }
 
 /** Muted brand-ish tint per agent, used for the icon chip. */

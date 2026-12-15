@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { AgentId, SkillDetail, SkillSummary } from '#shared/types'
-import { agentIcon } from '~/utils/agent-icons'
 
 const { skills, pending, refresh, getDetail, remove } = useSkills()
 const { agents, refresh: refreshAgents } = useAgents()
@@ -158,8 +157,8 @@ async function rescan() {
           ]"
           @click="agentFilter = agent.id"
         >
-          <UIcon
-            :name="agentIcon(agent.id)"
+          <AgentLogo
+            :agent="agent.id"
             class="size-3.5"
           />
           {{ agent.name }}

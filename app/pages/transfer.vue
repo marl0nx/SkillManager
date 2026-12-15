@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { AgentId } from '#shared/types'
-import { agentIcon } from '~/utils/agent-icons'
 
 const { agents } = useAgents()
 const { skills, refresh } = useSkills()
@@ -131,8 +130,8 @@ async function onFile(event: Event) {
               : 'border-default bg-default/40 text-toned hover:text-highlighted hover:border-accented'"
             @click="toggleTarget(agent.id)"
           >
-            <UIcon
-              :name="agentIcon(agent.id)"
+            <AgentLogo
+              :agent="agent.id"
               class="size-3.5"
             />
             {{ agent.name }}
