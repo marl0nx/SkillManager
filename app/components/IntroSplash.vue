@@ -125,9 +125,6 @@ const SHAKE_AT = LAND_AT + 240
       :class="{ 'intro-leaving': leaving }"
       aria-hidden="true"
     >
-      <!-- soft sweep in the background -->
-      <div class="intro-swoosh intro-swoosh-a" />
-
       <div class="relative flex flex-col items-center gap-6">
         <div class="relative size-40 flex items-center justify-center">
           <!-- agent marks sit on a rotating ring, then spiral into the logo -->
