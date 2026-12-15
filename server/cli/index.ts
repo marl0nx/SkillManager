@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { createServer } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { log, outro, spinner } from '@clack/prompts'
+import { log, outro, progress, spinner } from '@clack/prompts'
 
 /**
  * skillmgr CLI
@@ -207,9 +207,17 @@ async function cmdUpdate(): Promise<void> {
   const wasRunning = existsSync(STATE_FILE)
   if (wasRunning) await cmdClose()
 
-  const s = spinner()
-  s.start('Updating Skill Manager')
+  // Four steps: stop, pull, install, build.
+  const bar = progress({ style: 'block', max: 4, size: 30 })
+  const step = (label: string) => bar.advance(1, label)
+
   try {
+    bar.start('Updating Skill Manager')
+    await Bun.sleep(120) // let the bar paint before the first blocking step
+    if (wasRunning) step('Stopped the running instance')
+    else step('Ready')
+    await Bun.sleep(50)
+
     if (existsSync(join(ROOT, '.git'))) {
       // Feature branches may not exist on origin; fall back to the dev branch.
       const branch = run(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).trim()
@@ -219,12 +227,26 @@ async function cmdUpdate(): Promise<void> {
       } catch {
         pull('dev')
       }
+      step('Pulled latest changes')
+      await Bun.sleep(50)
+    } else {
+      step('Skipped pull (not a git checkout)')
     }
+
+    bar.advance(0, 'Installing dependencies')
+    await Bun.sleep(50)
     run([process.execPath, 'install'])
+    step('Dependencies installed')
+    await Bun.sleep(50)
+
+    bar.advance(0, 'Building the app')
+    await Bun.sleep(50)
     run([process.execPath, 'run', 'build'])
-    s.stop('Skill Manager updated')
+    step('App built')
+    await Bun.sleep(50)
+    bar.stop('Skill Manager updated')
   } catch (error) {
-    s.stop(`Update failed: ${(error as Error).message}`)
+    bar.error(`Update failed: ${(error as Error).message}`)
     process.exit(1)
   }
 
