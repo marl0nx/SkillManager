@@ -11,7 +11,7 @@ Skills stay plain files: a folder with a `SKILL.md` (YAML frontmatter + Markdown
 - **All agents at a glance** – global store (`~/.agents/skills`) plus Claude Code, OpenCode, Codex, Cursor, Windsurf, Cline, Gemini CLI and GitHub Copilot.
 - **Create and edit** skills with frontmatter, tags, license and a Markdown body. Extra files in the folder are kept.
 - **Sync between agents** as copy or symlink, with conflict detection when copies differ.
-- **Discover** from [skills.sh](https://skills.sh) and [agenticskills.io](https://agenticskills.io), or install from any git repository (`owner/repo`, `owner/repo@skill`, URL, local path).
+- **Catalog tab** on the Skills page: search the full [agenticskills.io](https://agenticskills.io) skills directory (207 entries, S/A rank and category filters) or install from any git repository (`owner/repo`, `owner/repo@skill`, URL, local path).
 - **Import / Export** as zip archive or JSON bundle.
 - **Tags, search, filters** by agent, tag and recency.
 - **MCP servers** — read, edit, sync, toggle and remove `mcpServers` entries across the agent configs (JSON and Codex TOML), with conflict detection. A catalog tab searches the full agenticskills.io MCP directory (181 entries, Official/Verified filters) and pre-fills the editor from its setup snippet. Before saving, "Check command" resolves the package version (pinning), "Install & save" downloads the package without running it, and a per-server health check runs one MCP `initialize` handshake.
@@ -110,9 +110,9 @@ Tags are stored in the `SKILL.md` frontmatter under `x-skillmgr-tags` so the fil
 
 ## Screens
 
-| Discover | Import / Export |
+| MCP servers | Import / Export |
 | --- | --- |
-| ![Discover](docs/assets/discover.png) | ![Transfer](docs/assets/transfer.png) |
+| ![MCP servers](docs/assets/mcp.png) | ![Transfer](docs/assets/transfer.png) |
 
 ![Settings](docs/assets/settings.png)
 
