@@ -1,0 +1,8 @@
+#!/usr/bin/env bun
+// Resolve symlinks so the command works when linked into a bin directory (npm link, brew, PATH shim).
+import { realpathSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const here = dirname(realpathSync(fileURLToPath(import.meta.url)))
+await import(pathToFileURL(join(here, '../server/cli/index.ts')).href)

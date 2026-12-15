@@ -1,0 +1,268 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/jetbrains-mono";
+
+@theme static {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', ui-serif, Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+/* Palette: ink on bone, with an umber stamp. Custom scales, not Tailwind's. */
+@theme static {
+  --color-bone-50: #FBF8F3;
+  --color-bone-100: #F5EFE4;
+  --color-bone-200: #EBE2D3;
+  --color-bone-300: #D9CCB8;
+  --color-bone-400: #B8A894;
+  --color-bone-500: #8A7B68;
+  --color-bone-600: #5E5346;
+  --color-bone-700: #40382F;
+  --color-bone-800: #2A2520;
+  --color-bone-900: #1B1815;
+  --color-bone-950: #12100E;
+
+  --color-ink-50: #F4F6F5;
+  --color-ink-100: #E2E7E4;
+  --color-ink-200: #C3CDC7;
+  --color-ink-300: #9AA9A0;
+  --color-ink-400: #6F8077;
+  --color-ink-500: #4D5F56;
+  --color-ink-600: #33453C;
+  --color-ink-700: #24332B;
+  --color-ink-800: #17231D;
+  --color-ink-900: #0F1813;
+  --color-ink-950: #080F0B;
+
+  --color-umber-50: #F8F1EA;
+  --color-umber-100: #EFE0D1;
+  --color-umber-200: #DEC3A8;
+  --color-umber-300: #C9A07C;
+  --color-umber-400: #B47D55;
+  --color-umber-500: #9C6138;
+  --color-umber-600: #7E4C2A;
+  --color-umber-700: #633A20;
+  --color-umber-800: #4A2B18;
+  --color-umber-900: #321D10;
+  --color-umber-950: #1C1009;
+
+  --color-moss-50: #F1F6EE;
+  --color-moss-100: #DDEBD5;
+  --color-moss-200: #BED6B1;
+  --color-moss-300: #97BC85;
+  --color-moss-400: #719D5E;
+  --color-moss-500: #558043;
+  --color-moss-600: #416633;
+  --color-moss-700: #334F28;
+  --color-moss-800: #263C1E;
+  --color-moss-900: #1A2A14;
+  --color-moss-950: #0E170B;
+
+  --color-ochre-50: #FCF7E9;
+  --color-ochre-100: #F8EBC7;
+  --color-ochre-200: #F0D48D;
+  --color-ochre-300: #E5B94F;
+  --color-ochre-400: #D9A22C;
+  --color-ochre-500: #BC8518;
+  --color-ochre-600: #966812;
+  --color-ochre-700: #704D0F;
+  --color-ochre-800: #4E350B;
+  --color-ochre-900: #301F07;
+  --color-ochre-950: #1A1104;
+}
+
+@layer theme {
+  :root,
+  .light {
+    --ui-radius: 0.375rem;
+    --ui-container: 84rem;
+  }
+}
+
+/* Paper-and-ink surfaces: warm light, neutral graphite dark. */
+:root,
+.light {
+  --ui-bg: #FAF6EE;
+  --ui-bg-muted: #F3ECDF;
+  --ui-bg-elevated: #F8F2E7;
+  --ui-bg-accented: #E9DFCE;
+  --ui-bg-inverted: #1B1815;
+  --ui-text-dimmed: #8A7B68;
+  --ui-text-muted: #6B5F51;
+  --ui-text-toned: #4A4036;
+  --ui-text: #2A2520;
+  --ui-text-highlighted: #1B1815;
+  --ui-text-inverted: #FAF6EE;
+  --ui-border: #E2D7C5;
+  --ui-border-muted: #ECE3D4;
+  --ui-border-accented: #D0C2AB;
+  --ui-border-inverted: #1B1815;
+}
+
+.dark {
+  /* Dark mode: neutral graphite, no green cast. */
+  --ui-bg: #131313;
+  --ui-bg-muted: #1A1A1A;
+  --ui-bg-elevated: #1E1E1E;
+  --ui-bg-accented: #2A2A2A;
+  --ui-bg-inverted: #F3ECDF;
+  --ui-text-dimmed: #7A7A7A;
+  --ui-text-muted: #A0A0A0;
+  --ui-text-toned: #C8C8C8;
+  --ui-text: #E4E4E4;
+  --ui-text-highlighted: #FAF7F2;
+  --ui-text-inverted: #131313;
+  --ui-border: #2A2A2A;
+  --ui-border-muted: #202020;
+  --ui-border-accented: #3D3D3D;
+  --ui-border-inverted: #F5EFE4;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-default text-default antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  ::selection {
+    background: var(--color-umber-500);
+    color: #FBF8F3;
+  }
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border-accented) transparent;
+}
+
+/* Display face for page titles: high-contrast serif, tight tracking, slightly soft. */
+@utility font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-variation-settings: 'SOFT' 60, 'WONK' 1;
+  letter-spacing: -0.025em;
+}
+
+/* A quiet paper grain on the main canvas; no decoration beyond texture. */
+@utility paper-grain {
+  background-image:
+    radial-gradient(circle at 18% 0%, color-mix(in oklab, var(--ui-bg-muted) 70%, transparent), transparent 55%),
+    radial-gradient(circle at 100% 100%, color-mix(in oklab, var(--ui-bg-muted) 45%, transparent), transparent 50%);
+}
+
+/* Sidebar link: umber rule appears on the active item, nothing else moves. */
+@utility nav-link {
+  position: relative;
+  transition: color 140ms ease, background-color 140ms ease;
+  &:hover {
+    color: var(--ui-text-highlighted);
+    background: color-mix(in oklab, var(--ui-bg-accented) 55%, transparent);
+  }
+}
+@utility nav-link-active {
+  color: var(--ui-text-highlighted);
+  background: color-mix(in oklab, var(--ui-bg-accented) 70%, transparent);
+  &::before {
+    content: '';
+    position: absolute;
+    inset-block: 0.55rem;
+    inset-inline-start: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--color-umber-500);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Page-load intro (app/components/IntroSplash.vue). Kept global because the
+   eslint Tailwind plugin cannot see classes defined in scoped component CSS. */
+.intro-swoosh {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  background: conic-gradient(from 200deg, transparent 0deg, rgb(251 248 243 / 0.28) 60deg, transparent 120deg);
+  filter: blur(22px);
+  opacity: 0;
+}
+.intro-swoosh-a {
+  width: 120vmax;
+  height: 34vmax;
+  transform: rotate(-24deg) translateX(-60vmax) scaleX(0.2);
+  animation: intro-swoosh-a 1.15s cubic-bezier(0.22, 0.9, 0.25, 1) 60ms both;
+}
+.intro-swoosh-b {
+  width: 90vmax;
+  height: 20vmax;
+  background: conic-gradient(from 20deg, transparent 0deg, rgb(251 248 243 / 0.16) 50deg, transparent 110deg);
+  transform: rotate(18deg) translateX(60vmax) scaleX(0.2);
+  animation: intro-swoosh-b 1.2s cubic-bezier(0.22, 0.9, 0.25, 1) 180ms both;
+}
+@keyframes intro-swoosh-a {
+  0% { opacity: 0; transform: rotate(-24deg) translateX(-60vmax) scaleX(0.2); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(-24deg) translateX(60vmax) scaleX(1.4); }
+}
+@keyframes intro-swoosh-b {
+  0% { opacity: 0; transform: rotate(18deg) translateX(60vmax) scaleX(0.2); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(18deg) translateX(-60vmax) scaleX(1.5); }
+}
+
+.intro-logo {
+  animation: intro-logo-in 780ms cubic-bezier(0.16, 1.4, 0.3, 1) 260ms both;
+  transform-origin: center;
+}
+@keyframes intro-logo-in {
+  0% { opacity: 0; transform: scale(0.2) rotate(-24deg); filter: blur(12px); }
+  55% { opacity: 1; transform: scale(1.18) rotate(6deg); filter: blur(0); }
+  75% { transform: scale(0.94) rotate(-2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.intro-word {
+  animation: intro-word-in 620ms cubic-bezier(0.2, 0.8, 0.2, 1) 620ms both;
+}
+@keyframes intro-word-in {
+  0% { opacity: 0; transform: translateY(18px); letter-spacing: 0.12em; }
+  100% { opacity: 1; transform: translateY(0); letter-spacing: normal; }
+}
+
+.intro-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #FBF8F3;
+  box-shadow: 0 0 12px rgb(251 248 243 / 0.7);
+  opacity: 0;
+  animation: intro-spark-fly 900ms cubic-bezier(0.15, 0.85, 0.3, 1) var(--delay) both;
+}
+@keyframes intro-spark-fly {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.1); }
+}
+
+.intro-leaving {
+  animation: intro-curtain 700ms cubic-bezier(0.75, 0, 0.25, 1) both;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+}
+@keyframes intro-curtain {
+  to { clip-path: polygon(0 0, 100% 0, 100% 0, 100% 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-swoosh, .intro-logo, .intro-word, .intro-spark, .intro-leaving { animation: none !important; }
+}

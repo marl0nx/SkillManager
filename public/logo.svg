@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Skill Manager">
+  <title>Skill Manager</title>
+  <defs>
+    <clipPath id="frame"><rect width="64" height="64" rx="15"/></clipPath>
+    <linearGradient id="stamp" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF8F3"/>
+      <stop offset="1" stop-color="#E4DED4"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="64" height="64" fill="url(#stamp)"/>
+    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="#1C1C1C" stroke-opacity=".08" stroke-width="1.5"/>
+  </g>
+
+  <!-- A single skill card, square to the frame, with a folded top-right corner. -->
+  <path d="M21 12h22a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H21a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6Z" fill="#1C1C1C"/>
+  <!-- the fold: the corner is cut off and shows the card's back -->
+  <path d="M43 12a6 6 0 0 1 6 6v4l-10-10h4Z" fill="#4A4A4A"/>
+
+  <!-- spark, centred in the upper-left area -->
+  <path d="M25.5 20.4c.62 4.3 2.08 5.76 6.38 6.38-4.3.62-5.76 2.08-6.38 6.38-.62-4.3-2.08-5.76-6.38-6.38 4.3-.62 5.76-2.08 6.38-6.38Z" fill="#FBF8F3"/>
+
+  <!-- text lines on the card -->
+  <rect x="25.5" y="37" width="17" height="3" rx="1.5" fill="#FBF8F3" fill-opacity=".85"/>
+  <rect x="25.5" y="42.5" width="10" height="3" rx="1.5" fill="#FBF8F3" fill-opacity=".55"/>
+</svg>
