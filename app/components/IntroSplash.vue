@@ -8,7 +8,6 @@
 import type { AgentId } from '#shared/types'
 
 const STORAGE_KEY = 'skillmgr-intro-played'
-const DURATION_MS = 4200
 
 const visible = ref(false)
 const leaving = ref(false)
@@ -23,13 +22,14 @@ onMounted(() => {
   visible.value = true
   document.documentElement.style.overflow = 'hidden'
   playSwoosh()
+  const total = SHAKE_AT + 1250
   later(() => {
     leaving.value = true
-  }, DURATION_MS - 800)
+  }, total - 700)
   later(() => {
     visible.value = false
     document.documentElement.style.overflow = ''
-  }, DURATION_MS)
+  }, total)
 })
 
 onBeforeUnmount(() => {
@@ -85,18 +85,27 @@ function playSwoosh() {
   }
 }
 
-/** Marks fly in from evenly spaced angles around the logo. */
+/**
+ * Each agent mark orbits the logo on its own path, then spirals into it one
+ * after another. `start` is the angle on the orbit (degrees), `arc` the sweep
+ * before the pull-in, `at` the moment it leaves the orbit (ms).
+ */
 const MARKS: AgentId[] = ['claude', 'opencode', 'codex', 'cursor', 'windsurf', 'cline', 'gemini', 'copilot']
+const ORBIT_RADIUS = 190
 const marks = MARKS.map((agent, i) => {
-  const angle = (i / MARKS.length) * Math.PI * 2 - Math.PI / 2
-  const radius = 230
+  const start = (i / MARKS.length) * 360 - 90
   return {
     agent,
-    x: Math.cos(angle) * radius,
-    y: Math.sin(angle) * radius,
-    delay: 150 + i * 55
+    start,
+    // Alternate direction slightly so the orbit reads as motion, not a dial.
+    sweep: 110 + (i % 3) * 30,
+    at: 420 + i * 210
   }
 })
+
+/** Total time until the last mark lands, then the logo shakes and flashes. */
+const LAND_AT = 420 + (MARKS.length - 1) * 210 + 900
+const SHAKE_AT = LAND_AT + 260
 </script>
 
 <template>
@@ -112,15 +121,16 @@ const marks = MARKS.map((agent, i) => {
 
       <div class="relative flex flex-col items-center gap-6">
         <div class="relative size-40 flex items-center justify-center">
-          <!-- agent marks converging into the logo -->
+          <!-- agent marks orbit the logo and spiral into it, one after another -->
           <span
             v-for="mark in marks"
             :key="mark.agent"
             class="intro-mark"
             :style="{
-              '--mx': `${mark.x}px`,
-              '--my': `${mark.y}px`,
-              '--delay': `${mark.delay}ms`
+              '--r': `${ORBIT_RADIUS}px`,
+              '--start': `${mark.start}deg`,
+              '--sweep': `${mark.sweep}deg`,
+              '--at': `${mark.at}ms`
             }"
           >
             <AgentLogo
@@ -129,10 +139,16 @@ const marks = MARKS.map((agent, i) => {
             />
           </span>
 
-          <!-- ripple on impact -->
-          <span class="intro-ring" />
+          <!-- ripple on each impact -->
+          <span
+            class="intro-ring"
+            :style="{ '--at': `${LAND_AT}ms` }"
+          />
 
-          <div class="intro-logo relative">
+          <div
+            class="intro-logo relative"
+            :style="{ '--shake-at': `${SHAKE_AT}ms`, '--land-at': `${LAND_AT}ms` }"
+          >
             <img
               src="/logo.svg"
               alt=""

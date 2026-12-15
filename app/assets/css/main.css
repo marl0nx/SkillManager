@@ -205,34 +205,49 @@
   100% { opacity: 0; transform: rotate(-18deg) translateX(70vmax) scaleX(1.1); }
 }
 
-/* Agent marks: drift in from their angle, fade at the logo. */
+/* Agent marks: ride an orbit around the logo, then spiral into it. */
 .intro-mark {
   position: absolute;
   left: 50%;
   top: 50%;
   margin: -14px 0 0 -14px;
   opacity: 0;
-  animation: intro-mark 1150ms cubic-bezier(0.4, 0, 0.2, 1) var(--delay) both;
+  animation: intro-orbit var(--at) linear both, intro-spiral 900ms cubic-bezier(0.55, 0, 0.9, 0.45) var(--at) both;
+  will-change: transform, opacity;
 }
-@keyframes intro-mark {
-  0% { opacity: 0; transform: translate(var(--mx), var(--my)) scale(0.6); }
-  18% { opacity: 0.9; }
-  70% { opacity: 0.9; transform: translate(0, 0) scale(1); }
-  100% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+@keyframes intro-orbit {
+  0% { opacity: 0; transform: rotate(var(--start)) translateX(var(--r)) rotate(calc(-1 * var(--start))) scale(0.5); }
+  12% { opacity: 0.85; }
+  85% { opacity: 0.85; transform: rotate(calc(var(--start) + var(--sweep))) translateX(var(--r)) rotate(calc(-1 * (var(--start) + var(--sweep)))) scale(0.9); }
+  100% { opacity: 0.85; transform: rotate(calc(var(--start) + var(--sweep))) translateX(var(--r)) rotate(calc(-1 * (var(--start) + var(--sweep)))) scale(1); }
+}
+@keyframes intro-spiral {
+  0% { opacity: 0.85; transform: rotate(calc(var(--start) + var(--sweep))) translateX(var(--r)) rotate(calc(-1 * (var(--start) + var(--sweep)))) scale(1); }
+  100% { opacity: 0; transform: rotate(calc(var(--start) + var(--sweep) + 40deg)) translateX(0) rotate(calc(-1 * (var(--start) + var(--sweep) + 40deg))) scale(0.35); }
 }
 
-/* Logo settles with a small scale pulse once the marks have landed. */
+/* Logo is visible from the start, pulses briefly on each landing, then shakes and flashes. */
 .intro-logo {
-  animation: intro-logo 700ms cubic-bezier(0.2, 0.9, 0.25, 1) 1000ms both;
   transform-origin: center;
+  animation: intro-logo-in 500ms cubic-bezier(0.2, 0.9, 0.25, 1) 80ms both, intro-shake 620ms cubic-bezier(0.36, 0.07, 0.19, 0.97) var(--shake-at) both;
 }
-@keyframes intro-logo {
-  0% { opacity: 0; transform: scale(0.82); }
-  55% { opacity: 1; transform: scale(1.04); }
+@keyframes intro-logo-in {
+  0% { opacity: 0; transform: scale(0.7); }
   100% { opacity: 1; transform: scale(1); }
 }
+@keyframes intro-shake {
+  0% { transform: translate(0, 0) rotate(0); filter: brightness(1); }
+  8% { transform: translate(-7px, 2px) rotate(-3deg); filter: brightness(1.6); }
+  16% { transform: translate(6px, -3px) rotate(2.5deg); filter: brightness(1.35); }
+  24% { transform: translate(-5px, 2px) rotate(-2deg); filter: brightness(1.15); }
+  32% { transform: translate(4px, -2px) rotate(1.5deg); }
+  42% { transform: translate(-3px, 1px) rotate(-1deg); }
+  54% { transform: translate(2px, -1px) rotate(0.6deg); }
+  68% { transform: translate(-1px, 0) rotate(-0.3deg); }
+  100% { transform: translate(0, 0) rotate(0); filter: brightness(1); }
+}
 
-/* Thin ripple ring at impact. */
+/* Thin ripple ring on the final landing. */
 .intro-ring {
   position: absolute;
   left: 50%;
@@ -242,28 +257,29 @@
   margin: -4.5rem 0 0 -4.5rem;
   border-radius: 999px;
   border: 1px solid var(--ui-text-highlighted);
-  animation: intro-ring 900ms cubic-bezier(0.2, 0.7, 0.3, 1) 1050ms both;
+  animation: intro-ring 700ms cubic-bezier(0.2, 0.7, 0.3, 1) var(--at) both;
 }
 @keyframes intro-ring {
-  0% { opacity: 0; transform: scale(0.9); }
+  0% { opacity: 0; transform: scale(0.95); }
   15% { opacity: 0.35; }
-  100% { opacity: 0; transform: scale(1.7); }
+  100% { opacity: 0; transform: scale(1.55); }
 }
 
 .intro-word {
-  animation: intro-word 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 1250ms both;
+  animation: intro-word 600ms cubic-bezier(0.2, 0.8, 0.2, 1) 300ms both;
 }
 @keyframes intro-word {
   0% { opacity: 0; transform: translateY(10px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 
-/* Curtain fades out evenly. */
+/* Curtain lifts away: fades and scales up slightly like a curtain. */
 .intro-leaving {
-  animation: intro-curtain 800ms ease both;
+  animation: intro-curtain 700ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  pointer-events: none;
 }
 @keyframes intro-curtain {
-  to { opacity: 0; }
+  to { opacity: 0; transform: scale(1.04); }
 }
 
 @media (prefers-reduced-motion: reduce) {
