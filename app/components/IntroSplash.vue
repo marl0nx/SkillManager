@@ -86,27 +86,34 @@ function playSwoosh() {
 }
 
 /**
- * The agent marks orbit the logo clockwise at a constant speed. One by one
- * (every `STAGGER` ms) a mark peels off its orbit and spirals inward while
- * fading, so the ring empties from the first to the last mark.
- * All marks share one rotation clock, so their spacing never changes.
+ * The agent marks are placed evenly in a ring around the logo. The whole ring
+ * rotates clockwise from the first frame; after `RING_SPIN` ms the first mark
+ * leaves its place, spirals inward and fades, the rest follow every `STAGGER`
+ * ms. All marks share one clock (angle = start + 60°/s * t) so nothing jumps.
  */
 const MARKS: AgentId[] = ['claude', 'opencode', 'codex', 'cursor', 'windsurf', 'cline', 'gemini', 'copilot']
 const ORBIT_RADIUS = 190
-const ORBIT_SPEED = 70 // degrees per second, clockwise
-const STAGGER = 190 // ms between two marks starting their descent
+const ORBIT_SPEED = 60 // degrees per second, clockwise (also used in intro-mark keyframes)
+const RING_SPIN = 900 // ms of rotation before the first mark leaves
+const STAGGER = 190 // ms between two marks leaving
 const DESCENT = 820 // ms a mark takes to reach the logo
-const FIRST_AT = 480 // ms before the first mark leaves the orbit
+const TOTAL_SPIN = RING_SPIN + (MARKS.length - 1) * STAGGER
+const SPIN_ANGLE = (TOTAL_SPIN / 1000) * ORBIT_SPEED // degrees the ring turns over its lifetime
 
-const marks = MARKS.map((agent, i) => ({
-  agent,
-  // Angle where the mark is when its descent begins (clockwise from the top).
-  angle: (i / MARKS.length) * 360 + (FIRST_AT + i * STAGGER) / 1000 * ORBIT_SPEED,
-  at: FIRST_AT + i * STAGGER
-}))
+const marks = MARKS.map((agent, i) => {
+  const start = (i / MARKS.length) * 360 - 90 // first mark at 12 o'clock
+  const at = RING_SPIN + i * STAGGER
+  return {
+    agent,
+    start,
+    at,
+    // Orbit angle when the descent begins.
+    angle: start + (at / 1000) * ORBIT_SPEED
+  }
+})
 
 /** Last mark lands, then the logo shakes and flashes. */
-const LAND_AT = FIRST_AT + (MARKS.length - 1) * STAGGER + DESCENT
+const LAND_AT = RING_SPIN + (MARKS.length - 1) * STAGGER + DESCENT
 const SHAKE_AT = LAND_AT + 240
 </script>
 
@@ -123,23 +130,29 @@ const SHAKE_AT = LAND_AT + 240
 
       <div class="relative flex flex-col items-center gap-6">
         <div class="relative size-40 flex items-center justify-center">
-          <!-- agent marks orbit the logo and spiral into it, one after another -->
+          <!-- agent marks sit on a rotating ring, then spiral into the logo -->
           <span
             v-for="mark in marks"
             :key="mark.agent"
             class="intro-mark"
             :style="{
               '--r': `${ORBIT_RADIUS}px`,
+              '--start': `${mark.start}deg`,
               '--angle': `${mark.angle}deg`,
               '--at': `${mark.at}ms`,
               '--dur': `${DESCENT}ms`,
-              '--speed': `${ORBIT_SPEED}deg`
+              '--spin': `${TOTAL_SPIN}ms`,
+              '--spin-angle': `${SPIN_ANGLE}deg`
             }"
           >
-            <AgentLogo
-              :agent="mark.agent"
-              class="size-7 text-highlighted"
-            />
+            <span>
+              <span class="block">
+                <AgentLogo
+                  :agent="mark.agent"
+                  class="size-7 text-highlighted"
+                />
+              </span>
+            </span>
           </span>
 
           <!-- ripple on each impact -->

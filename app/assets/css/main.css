@@ -205,28 +205,58 @@
   100% { opacity: 0; transform: rotate(-18deg) translateX(70vmax) scaleX(1.1); }
 }
 
-/* Agent marks: rotate clockwise around the logo at a constant speed, then
-   spiral inward while fading. The orbit angle is derived from the shared clock
-   so every mark keeps its spacing until it leaves. */
+/* Agent marks: sit on a ring around the logo, the ring turns clockwise from
+   the first frame, then each mark leaves its place and spirals inward. */
+/* Two nested elements so orbit and descent can animate independently:
+   the outer ring rotates clockwise on the shared clock; the inner mark fades
+   in, then at --at switches to the inward spiral. */
 .intro-mark {
   position: absolute;
   left: 50%;
   top: 50%;
-  margin: -14px 0 0 -14px;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  animation: intro-ring-spin var(--spin) linear both;
+  will-change: transform;
+}
+/* Use the same explicit 60deg/s constant as the TS side (ORBIT_SPEED). */
+@keyframes intro-ring-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(var(--spin-angle)); }
+}
+.intro-mark > * {
+  position: absolute;
+  left: -14px;
+  top: -14px;
   opacity: 0;
   animation:
-    intro-orbit var(--at) linear both,
-    intro-descent var(--dur) cubic-bezier(0.45, 0, 0.85, 0.55) var(--at) both;
+    intro-mark-fade 400ms ease-out both,
+    intro-mark-orbit var(--spin) linear both,
+    intro-mark-descent var(--dur) cubic-bezier(0.45, 0, 0.85, 0.55) var(--at) both;
   will-change: transform, opacity;
 }
-@keyframes intro-orbit {
-  0% { opacity: 0; transform: rotate(calc(var(--angle) - var(--at) / 1000 * var(--speed))) translateX(var(--r)) rotate(calc(-1 * (var(--angle) - var(--at) / 1000 * var(--speed)))) scale(0.55); }
-  15% { opacity: 0.9; }
-  100% { opacity: 0.9; transform: rotate(var(--angle)) translateX(var(--r)) rotate(calc(-1 * var(--angle))) scale(1); }
+/* Counter-rotate the mark so it stays upright while the ring turns. */
+.intro-mark > * > * {
+  animation: intro-mark-upright var(--spin) linear both;
 }
-@keyframes intro-descent {
-  0% { opacity: 0.9; transform: rotate(var(--angle)) translateX(var(--r)) rotate(calc(-1 * var(--angle))) scale(1); }
-  100% { opacity: 0; transform: rotate(calc(var(--angle) + 55deg)) translateX(0) rotate(calc(-1 * (var(--angle) + 55deg))) scale(0.3); }
+@keyframes intro-mark-upright {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(calc(-1 * var(--spin-angle))); }
+}
+@keyframes intro-mark-fade {
+  0% { opacity: 0; }
+  100% { opacity: 0.9; }
+}
+/* Orbit position relative to the spinning ring: start angle minus the ring
+   rotation, so the mark stays put until it leaves. */
+@keyframes intro-mark-orbit {
+  0% { transform: rotate(var(--start)) translateX(var(--r)) rotate(calc(-1 * var(--start))); }
+  100% { transform: rotate(calc(var(--start) - var(--spin-angle))) translateX(var(--r)) rotate(calc(-1 * (var(--start) - var(--spin-angle)))); }
+}
+@keyframes intro-mark-descent {
+  0% { transform: rotate(var(--angle)) translateX(var(--r)) rotate(calc(-1 * var(--angle))) scale(1); }
+  100% { transform: rotate(calc(var(--angle) + 55deg)) translateX(0) rotate(calc(-1 * (var(--angle) + 55deg))) scale(0.3); }
 }
 
 /* Logo is visible from the start, pulses briefly on each landing, then shakes and flashes. */
