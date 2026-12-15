@@ -14,6 +14,7 @@ Skills stay plain files: a folder with a `SKILL.md` (YAML frontmatter + Markdown
 - **Discover** from [skills.sh](https://skills.sh) and [agenticskills.io](https://agenticskills.io), or install from any git repository (`owner/repo`, `owner/repo@skill`, URL, local path).
 - **Import / Export** as zip archive or JSON bundle.
 - **Tags, search, filters** by agent, tag and recency.
+- **MCP servers** — read, edit, sync, toggle and remove `mcpServers` entries across the agent configs (JSON and Codex TOML), with conflict detection. Nothing is executed.
 - **Session lifecycle** – `skillmgr open` starts the UI and stops the server when the page closes.
 
 ## Install

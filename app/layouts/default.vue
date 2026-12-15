@@ -11,6 +11,7 @@ onMounted(() => {
 
 const nav = computed(() => [
   { label: 'Skills', to: '/', icon: 'i-lucide-library', active: route.path === '/' },
+  { label: 'MCP', to: '/mcp', icon: 'i-lucide-plug', active: route.path.startsWith('/mcp') },
   { label: 'Discover', to: '/discover', icon: 'i-lucide-compass', active: route.path.startsWith('/discover') },
   { label: 'Import / Export', to: '/transfer', icon: 'i-lucide-arrow-down-up', active: route.path.startsWith('/transfer') },
   { label: 'Settings', to: '/settings', icon: 'i-lucide-sliders-horizontal', active: route.path.startsWith('/settings') }
