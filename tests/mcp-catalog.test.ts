@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { extractConfigs, parseConfigs } from '../server/utils/mcp-catalog'
+import { extractCatalogArray, parseConfigs } from '../server/utils/mcp-catalog'
 
 describe('mcp catalog snippet parsing', () => {
-  it('extracts config blocks from the flight payload', () => {
-    const payload = '{"label":"Claude Code · local (npx)","code":"claude mcp add demo -- npx -y demo-mcp"}'
-    const html = '...\\"slug\\":\\"demo\\",\\"config\\":[' + payload.replace(/"/g, '\\"').replace(/\\/g, '\\\\') + ']\\"related\\":[]'
-    const blocks = extractConfigs(html)
-    expect(blocks).toHaveLength(1)
-    expect(blocks[0]!.label).toContain('local')
-    expect(blocks[0]!.code).toBe('claude mcp add demo -- npx -y demo-mcp')
+  it('extracts the server array from the JS chunk', () => {
+    const chunk = `...s=[{slug:"notion",name:"Notion",isOfficial:!0,author:{name:"Notion"},tags:["a","b"]},{slug:"demo",name:"Demo",trustLevel:'verified',description:'It\\'s a demo',isOfficial:!1}],47163)...`
+    const servers = extractCatalogArray(chunk) as Array<{ slug: string, isOfficial: boolean, trustLevel?: string, description?: string }>
+    expect(servers).toHaveLength(2)
+    expect(servers[0]).toMatchObject({ slug: 'notion', isOfficial: true })
+    expect(servers[1]).toMatchObject({ slug: 'demo', trustLevel: 'verified', description: 'It\'s a demo', isOfficial: false })
   })
 
   it('parses a JSON mcpServers block', () => {

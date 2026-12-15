@@ -48,3 +48,26 @@ export function useMcp() {
 
   return { servers, pending, refresh, getServer, save, remove, sync, toggle }
 }
+
+/** Catalog, preflight, install and health-check helpers for the MCP UI. */
+export function useMcpRuntime() {
+  const toast = useToast()
+  return {
+    async searchCatalog(q: string) {
+      return $fetch<import('~/utils/mcp-catalog-types').McpCatalogEntry[]>('/api/mcp/catalog/search', { query: { q } })
+    },
+    async catalogDetail(slug: string) {
+      return $fetch<import('~/utils/mcp-catalog-types').McpCatalogDetail>(`/api/mcp/catalog/${slug}`)
+    },
+    async preflight(input: { transport: string, command?: string, args?: string[] }) {
+      return $fetch<{ ok: boolean, message: string, path?: string, package?: string, pinnedArgs?: string[] }>('/api/mcp/preflight', { method: 'POST', body: input })
+    },
+    async install(input: { transport: string, command?: string, args?: string[] }) {
+      return $fetch<{ ok: boolean, output: string, exitCode: number | null }>('/api/mcp/install', { method: 'POST', body: input })
+    },
+    async health(input: { transport: string, command?: string, args?: string[], env?: Record<string, string> }) {
+      return $fetch<{ ok: boolean, serverInfo?: { name?: string, version?: string }, error?: string, durationMs: number }>('/api/mcp/health', { method: 'POST', body: input })
+    },
+    toast
+  }
+}
