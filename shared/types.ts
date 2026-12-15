@@ -107,6 +107,58 @@ export interface SkillInput {
   files?: SkillFileWrite[]
 }
 
+/** A server entry as stored in an agent's MCP config, normalised across formats. */
+export interface McpServer {
+  /** Server name (the key in the config file). */
+  name: string
+  /** `stdio` runs a command; `http`/`sse` talk to a URL. */
+  transport: 'stdio' | 'http' | 'sse'
+  command?: string
+  args?: string[]
+  /** Remote endpoint for http/sse servers. */
+  url?: string
+  env?: Record<string, string>
+  headers?: Record<string, string>
+  /** True when the agent config marks the server disabled. */
+  disabled: boolean
+  /** Whether this agent's config has a disable flag at all. */
+  hasEnabledFlag: boolean
+  /** Agent config file this entry came from. */
+  configPath: string
+  /** Whether the config file exists on disk. */
+  configExists: boolean
+}
+
+/** A server aggregated across every agent that has an entry with the same name. */
+export interface McpServerSummary {
+  name: string
+  transport: McpServer['transport']
+  command?: string
+  args?: string[]
+  url?: string
+  /** Agents whose config has this server. */
+  installedIn: AgentId[]
+  /** Agents where the entry is disabled. */
+  disabledIn: AgentId[]
+  /** Agents whose entry differs from the first one (command/args/url/transport). */
+  conflictsIn: AgentId[]
+  /** Agents that cannot disable entries and therefore lack a flag. */
+  noFlagIn: AgentId[]
+}
+
+/** Input for creating or updating an MCP entry. */
+export interface McpInput {
+  name: string
+  transport: McpServer['transport']
+  command?: string
+  args?: string[]
+  url?: string
+  env?: Record<string, string>
+  headers?: Record<string, string>
+  targets: AgentId[]
+  disabled?: boolean
+}
+
 export interface SyncInput {
   /** Skill id to sync. */
   id: string

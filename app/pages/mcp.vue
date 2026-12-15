@@ -1,0 +1,552 @@
+<script setup lang="ts">
+import type { AgentId, McpInput, McpServer, McpServerSummary } from '#shared/types'
+import { agentIcon } from '~/utils/agent-icons'
+
+const { servers, pending, refresh, getServer, save, remove, sync, toggle } = useMcp()
+const { agents } = useAgents()
+const toast = useToast()
+
+const query = ref('')
+const agentFilter = ref<AgentId | 'all'>('all')
+const transportFilter = ref<'all' | McpServer['transport']>('all')
+
+const mcpAgents = computed(() => agents.value.filter(a => a.id !== 'global'))
+
+const filtered = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  return servers.value
+    .filter(s => agentFilter.value === 'all' || s.installedIn.includes(agentFilter.value))
+    .filter(s => transportFilter.value === 'all' || s.transport === transportFilter.value)
+    .filter(s => !q || `${s.name} ${s.command ?? ''} ${s.url ?? ''} ${(s.args ?? []).join(' ')}`.toLowerCase().includes(q))
+})
+
+const stats = computed(() => ({
+  total: servers.value.length,
+  disabled: servers.value.filter(s => s.disabledIn.length).length,
+  conflicts: servers.value.filter(s => s.conflictsIn.length).length
+}))
+
+onMounted(refresh)
+
+// Editor state
+const editorOpen = ref(false)
+const editing = ref<{ agent: AgentId, name: string } | null>(null)
+const saving = ref(false)
+const form = reactive({
+  name: '',
+  transport: 'stdio' as McpServer['transport'],
+  command: '',
+  argsText: '',
+  url: '',
+  envText: '',
+  targets: [] as AgentId[]
+})
+
+function openEditor(server?: McpServerSummary) {
+  if (server) {
+    editing.value = { agent: server.installedIn[0]!, name: server.name }
+    form.name = server.name
+    form.transport = server.transport
+    form.command = server.command ?? ''
+    form.argsText = (server.args ?? []).join(' ')
+    form.url = server.url ?? ''
+    form.envText = ''
+    form.targets = [...server.installedIn]
+    // Env is only available on a single-agent detail; load from the first copy.
+    getServer(server.installedIn[0]!, server.name).then((detail) => {
+      form.envText = Object.entries(detail.env ?? {}).map(([k, v]) => `${k}=${v}`).join('\n')
+    }).catch(() => {})
+  } else {
+    editing.value = null
+    form.name = ''
+    form.transport = 'stdio'
+    form.command = ''
+    form.argsText = ''
+    form.url = ''
+    form.envText = ''
+    form.targets = []
+  }
+  editorOpen.value = true
+}
+
+function parseEnv(text: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const line of text.split('\n')) {
+    const idx = line.indexOf('=')
+    if (idx > 0) out[line.slice(0, idx).trim()] = line.slice(idx + 1).trim()
+  }
+  return out
+}
+
+const canSave = computed(() => form.name.trim() && form.targets.length && (form.transport === 'stdio' ? form.command.trim() : form.url.trim()))
+
+async function onSave() {
+  if (!canSave.value) return
+  saving.value = true
+  try {
+    const input: McpInput = {
+      name: form.name.trim(),
+      transport: form.transport,
+      command: form.transport === 'stdio' ? form.command.trim() : undefined,
+      args: form.transport === 'stdio' ? form.argsText.split(/\s+/).filter(Boolean) : undefined,
+      url: form.transport === 'stdio' ? undefined : form.url.trim(),
+      env: parseEnv(form.envText),
+      targets: form.targets
+    }
+    await save(input, editing.value ?? undefined)
+    editorOpen.value = false
+  } catch (error) {
+    toast.add({ title: 'Could not save server', description: (error as Error).message, color: 'error' })
+  } finally {
+    saving.value = false
+  }
+}
+
+// Sync dialog
+const syncOpen = ref(false)
+const syncTarget = ref<McpServerSummary | null>(null)
+const syncFrom = ref<AgentId>('claude')
+const syncTargets = ref<AgentId[]>([])
+
+function openSync(server: McpServerSummary) {
+  syncTarget.value = server
+  syncFrom.value = server.installedIn[0]!
+  syncTargets.value = mcpAgents.value.map(a => a.id).filter(id => !server.installedIn.includes(id))
+  syncOpen.value = true
+}
+
+async function runSync() {
+  if (!syncTarget.value || !syncTargets.value.length) return
+  try {
+    await sync(syncTarget.value.name, syncFrom.value, syncTargets.value)
+    syncOpen.value = false
+  } catch (error) {
+    toast.add({ title: 'Sync failed', description: (error as Error).message, color: 'error' })
+  }
+}
+
+// Delete dialog
+const deleting = ref<McpServerSummary | null>(null)
+const deleteBusy = ref(false)
+const deleteScope = ref<'one' | 'all'>('all')
+
+async function confirmDelete() {
+  if (!deleting.value) return
+  deleteBusy.value = true
+  try {
+    const agent = deleting.value.installedIn[0]!
+    await remove(agent, deleting.value.name, deleteScope.value === 'all')
+    deleting.value = null
+  } finally {
+    deleteBusy.value = false
+  }
+}
+
+async function onToggle(server: McpServerSummary, agent: AgentId) {
+  try {
+    await toggle(agent, server.name, !server.disabledIn.includes(agent))
+  } catch (error) {
+    toast.add({ title: 'Toggle failed', description: (error as Error).message, color: 'error' })
+  }
+}
+</script>
+
+<template>
+  <div class="px-5 md:px-10 py-7 md:py-10 max-w-7xl mx-auto">
+    <header class="flex flex-wrap items-end justify-between gap-6 pb-6 border-b border-default">
+      <div class="min-w-0">
+        <h1 class="font-display text-4xl md:text-[2.75rem] font-semibold text-highlighted">
+          MCP servers
+        </h1>
+        <p class="text-sm text-muted mt-2 max-w-xl">
+          {{ stats.total }} servers across {{ mcpAgents.length }} agent configs. Entries are edited in place; nothing is executed here.
+          <span
+            v-if="stats.conflicts"
+            class="text-warning-600 dark:text-warning-400"
+          >{{ stats.conflicts }} differ between agents.</span>
+        </p>
+      </div>
+      <div class="flex gap-2 shrink-0">
+        <UButton
+          icon="i-lucide-refresh-cw"
+          color="neutral"
+          variant="outline"
+          :loading="pending"
+          label="Rescan"
+          @click="refresh"
+        />
+        <UButton
+          icon="i-lucide-plus"
+          label="New server"
+          @click="openEditor()"
+        />
+      </div>
+    </header>
+
+    <div class="flex flex-col gap-3 py-5">
+      <div class="flex flex-wrap gap-2 items-center">
+        <UInput
+          v-model="query"
+          icon="i-lucide-search"
+          placeholder="Search servers, commands, URLs"
+          class="w-full sm:w-96"
+          size="lg"
+        />
+        <USelect
+          v-model="transportFilter"
+          :items="[{ label: 'All transports', value: 'all' }, { label: 'stdio', value: 'stdio' }, { label: 'http', value: 'http' }, { label: 'sse', value: 'sse' }]"
+          class="w-48"
+          size="lg"
+        />
+      </div>
+      <div class="flex flex-wrap gap-1.5 items-center">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+          :class="agentFilter === 'all'
+            ? 'border-primary/30 bg-primary/10 text-primary'
+            : 'border-default bg-elevated/50 text-toned hover:text-highlighted hover:border-accented'"
+          @click="agentFilter = 'all'"
+        >
+          All agents
+        </button>
+        <button
+          v-for="agent in mcpAgents"
+          :key="agent.id"
+          type="button"
+          class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+          :class="agentFilter === agent.id
+            ? 'border-primary/30 bg-primary/10 text-primary'
+            : 'border-default bg-elevated/50 text-toned hover:text-highlighted hover:border-accented'"
+          @click="agentFilter = agent.id"
+        >
+          <UIcon
+            :name="agentIcon(agent.id)"
+            class="size-3.5"
+          />
+          {{ agent.name }}
+        </button>
+      </div>
+    </div>
+
+    <template v-if="filtered.length">
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <article
+          v-for="server in filtered"
+          :key="server.name"
+          class="group relative flex flex-col rounded-xl border border-default bg-elevated/45 hover:border-accented hover:bg-elevated transition-colors cursor-pointer"
+          @click="openEditor(server)"
+        >
+          <div class="flex items-start justify-between gap-2 px-4 pt-4">
+            <div class="min-w-0">
+              <h3 class="font-medium text-highlighted truncate">
+                {{ server.name }}
+              </h3>
+              <p class="text-xs font-mono text-dimmed truncate mt-0.5">
+                {{ server.transport === 'stdio' ? `${server.command ?? ''} ${(server.args ?? []).join(' ')}` : server.url }}
+              </p>
+            </div>
+            <UDropdownMenu
+              :items="[
+                [{ label: 'Edit server', icon: 'i-lucide-pencil', onSelect: () => openEditor(server) }],
+                [{ label: 'Sync to another agent', icon: 'i-lucide-arrow-right-left', onSelect: () => openSync(server) }],
+                [{ label: 'Remove', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => { deleteScope = 'all'; deleting = server } }]
+              ]"
+            >
+              <UButton
+                icon="i-lucide-ellipsis"
+                color="neutral"
+                variant="ghost"
+                size="xs"
+                square
+                aria-label="Server actions"
+                @click.stop
+              />
+            </UDropdownMenu>
+          </div>
+
+          <div class="px-4 mt-3 flex flex-wrap gap-1">
+            <button
+              v-for="agent in server.installedIn"
+              :key="agent"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] leading-none font-medium transition-colors"
+              :class="server.disabledIn.includes(agent)
+                ? 'border-default bg-elevated/40 text-dimmed line-through'
+                : 'border-primary/30 bg-primary/10 text-primary'"
+              :title="server.noFlagIn.includes(agent) ? `${agent}: no disable flag` : (server.disabledIn.includes(agent) ? 'Click to enable' : 'Click to disable')"
+              @click.stop="onToggle(server, agent)"
+            >
+              <UIcon
+                :name="agentIcon(agent)"
+                class="size-3"
+              />
+              {{ agents.find(a => a.id === agent)?.name ?? agent }}
+            </button>
+            <span
+              v-if="server.conflictsIn.length"
+              class="inline-flex items-center gap-1 rounded-full border border-warning-400/40 bg-warning-400/10 px-1.5 py-0.5 text-[11px] leading-none font-medium text-warning-600 dark:text-warning-300"
+            >
+              <UIcon
+                name="i-lucide-triangle-alert"
+                class="size-3"
+              />
+              {{ server.conflictsIn.length }} differ
+            </span>
+          </div>
+
+          <footer class="mt-4 px-4 py-2.5 border-t border-default/70 flex items-center gap-3 text-[11px] text-muted">
+            <span class="flex items-center gap-1"><UIcon
+              name="i-lucide-cable"
+              class="size-3"
+            />{{ server.transport }}</span>
+            <span class="flex items-center gap-1"><UIcon
+              name="i-lucide-plug"
+              class="size-3"
+            />{{ server.installedIn.length }} agent{{ server.installedIn.length === 1 ? '' : 's' }}</span>
+          </footer>
+        </article>
+      </div>
+    </template>
+
+    <div
+      v-else
+      class="py-24 text-center"
+    >
+      <div class="mx-auto size-12 rounded-xl border border-default flex items-center justify-center text-muted">
+        <UIcon
+          name="i-lucide-plug"
+          class="size-6"
+        />
+      </div>
+      <h2 class="font-display text-2xl text-highlighted mt-4">
+        {{ servers.length ? 'Nothing matches these filters' : 'No MCP servers configured yet' }}
+      </h2>
+      <p class="text-sm text-muted mt-1 max-w-sm mx-auto">
+        {{ servers.length ? 'Clear the filters to see everything again.' : 'Add a stdio command or a remote URL and pick the agents that should receive it.' }}
+      </p>
+      <div class="flex justify-center gap-2 mt-5">
+        <UButton
+          v-if="servers.length"
+          label="Clear filters"
+          color="neutral"
+          variant="outline"
+          @click="query = ''; agentFilter = 'all'; transportFilter = 'all'"
+        />
+        <UButton
+          v-else
+          label="New server"
+          icon="i-lucide-plus"
+          @click="openEditor()"
+        />
+      </div>
+    </div>
+
+    <!-- Editor -->
+    <USlideover
+      v-model:open="editorOpen"
+      :title="editing ? `Edit ${editing.name}` : 'New MCP server'"
+      :ui="{ content: 'max-w-2xl' }"
+    >
+      <template #body>
+        <div class="flex flex-col gap-4">
+          <UFormField
+            label="Name"
+            required
+          >
+            <UInput
+              v-model="form.name"
+              placeholder="context7"
+              class="w-full"
+              :disabled="!!editing"
+            />
+          </UFormField>
+          <UFormField
+            label="Transport"
+            required
+          >
+            <USelect
+              v-model="form.transport"
+              :items="[{ label: 'stdio (local command)', value: 'stdio' }, { label: 'http', value: 'http' }, { label: 'sse', value: 'sse' }]"
+              class="w-full"
+            />
+          </UFormField>
+          <template v-if="form.transport === 'stdio'">
+            <UFormField
+              label="Command"
+              required
+            >
+              <UInput
+                v-model="form.command"
+                placeholder="npx"
+                class="w-full font-mono"
+              />
+            </UFormField>
+            <UFormField
+              label="Arguments"
+              hint="Space separated; arguments containing spaces are not supported yet"
+            >
+              <UInput
+                v-model="form.argsText"
+                placeholder="-y @upstash/context7-mcp"
+                class="w-full font-mono"
+              />
+            </UFormField>
+          </template>
+          <UFormField
+            v-else
+            label="URL"
+            required
+          >
+            <UInput
+              v-model="form.url"
+              placeholder="https://example.com/mcp"
+              class="w-full font-mono"
+            />
+          </UFormField>
+          <UFormField
+            label="Environment"
+            hint="One KEY=value per line. Values are written to the agent config in plain text."
+          >
+            <UTextarea
+              v-model="form.envText"
+              :rows="3"
+              class="w-full font-mono text-xs"
+              placeholder="API_KEY=..."
+            />
+          </UFormField>
+          <UFormField
+            label="Agents"
+            required
+          >
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="agent in mcpAgents"
+                :key="agent.id"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+                :class="form.targets.includes(agent.id)
+                  ? 'border-primary/30 bg-primary/10 text-primary'
+                  : 'border-default bg-default/40 text-toned hover:text-highlighted hover:border-accented'"
+                @click="form.targets.includes(agent.id) ? form.targets = form.targets.filter(t => t !== agent.id) : form.targets.push(agent.id)"
+              >
+                <UIcon
+                  :name="agentIcon(agent.id)"
+                  class="size-3.5"
+                />
+                {{ agent.name }}
+              </button>
+            </div>
+          </UFormField>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton
+            label="Cancel"
+            color="neutral"
+            variant="ghost"
+            @click="editorOpen = false"
+          />
+          <UButton
+            label="Save server"
+            icon="i-lucide-check"
+            :loading="saving"
+            :disabled="!canSave"
+            @click="onSave"
+          />
+        </div>
+      </template>
+    </USlideover>
+
+    <!-- Sync -->
+    <UModal
+      v-model:open="syncOpen"
+      :title="`Sync ${syncTarget?.name ?? ''}`"
+      description="Copy this server entry to other agents"
+    >
+      <template #body>
+        <div class="flex flex-col gap-4">
+          <UFormField label="Source">
+            <USelect
+              v-model="syncFrom"
+              :items="(syncTarget?.installedIn ?? []).map(id => ({ label: agents.find(a => a.id === id)?.name ?? id, value: id }))"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField
+            label="Targets"
+            required
+          >
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="agent in mcpAgents"
+                :key="agent.id"
+                type="button"
+                class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+                :class="syncTargets.includes(agent.id)
+                  ? 'border-primary/30 bg-primary/10 text-primary'
+                  : 'border-default bg-default/40 text-toned hover:text-highlighted hover:border-accented'"
+                @click="syncTargets.includes(agent.id) ? syncTargets = syncTargets.filter(t => t !== agent.id) : syncTargets.push(agent.id)"
+              >
+                <UIcon
+                  :name="agentIcon(agent.id)"
+                  class="size-3.5"
+                />
+                {{ agent.name }}
+              </button>
+            </div>
+          </UFormField>
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton
+            label="Cancel"
+            color="neutral"
+            variant="ghost"
+            @click="syncOpen = false"
+          />
+          <UButton
+            label="Sync"
+            icon="i-lucide-arrow-right-left"
+            :disabled="!syncTargets.length"
+            @click="runSync"
+          />
+        </div>
+      </template>
+    </UModal>
+
+    <!-- Delete -->
+    <UModal
+      :open="!!deleting"
+      title="Remove server?"
+      :description="`${deleting?.name ?? ''} will be removed from the selected agent configs.`"
+      @update:open="(v: boolean) => { if (!v) deleting = null }"
+    >
+      <template #body>
+        <URadioGroup
+          v-model="deleteScope"
+          :items="[{ label: 'From every agent', value: 'all' }, { label: `Only from ${deleting?.installedIn[0] ?? ''}`, value: 'one' }]"
+        />
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton
+            label="Cancel"
+            color="neutral"
+            variant="ghost"
+            @click="deleting = null"
+          />
+          <UButton
+            label="Remove"
+            color="error"
+            icon="i-lucide-trash-2"
+            :loading="deleteBusy"
+            @click="confirmDelete"
+          />
+        </div>
+      </template>
+    </UModal>
+  </div>
+</template>

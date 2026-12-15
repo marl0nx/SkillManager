@@ -12,9 +12,9 @@ export default defineEventHandler((event) => {
   if (!TOKEN) return
   const url = getRequestURL(event)
 
-  // The page itself arrives with ?token=…: set the cookie and drop the token
-  // from the address bar so it does not end up in history or bookmarks.
-  if (url.pathname === '/' && url.searchParams.get('token') === TOKEN) {
+  // The page arrives with ?token=… on any route: set the cookie and drop the
+  // token from the address bar so it does not end up in history or bookmarks.
+  if (url.searchParams.get('token') === TOKEN && !url.pathname.startsWith('/api/') && !url.pathname.startsWith('/_nuxt/')) {
     setCookie(event, COOKIE, TOKEN, { httpOnly: true, sameSite: 'strict', path: '/' })
     return sendRedirect(event, '/', 302)
   }
