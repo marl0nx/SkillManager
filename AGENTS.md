@@ -9,6 +9,7 @@ Instructions for AI agents working in this repository.
 - Branch from `dev` (or `main` when `dev` does not exist yet) and push your branch to `origin`.
 - Commit messages follow Conventional Commits: `feat: …`, `fix: …`, `chore: …`, `docs: …`, `refactor: …`, `test: …`.
 - Before committing: `bun run lint`, `bun run typecheck`, `bun run test`.
+- When a feature branch is finished and merged into `dev` (or its work is fully done), delete it yourself: locally with `git branch -d <branch>` and remotely with `git push origin --delete <branch>`. Never delete `main` or `dev`.
 
 ## Runtime and tooling
 

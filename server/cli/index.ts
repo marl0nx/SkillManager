@@ -1,12 +1,12 @@
 #!/usr/bin/env bun
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { createServer } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { log, outro, spinner } from '@clack/prompts'
+import { log, outro, progress, spinner } from '@clack/prompts'
 
 /**
  * skillmgr CLI
@@ -14,6 +14,7 @@ import { log, outro, spinner } from '@clack/prompts'
  *   skillmgr open [--port 4321] [--no-open]   start the local UI for this session
  *   skillmgr close                             stop a running instance
  *   skillmgr list [--agent claude]             print skills from the terminal
+ *   skillmgr update                            pull the latest version, rebuild, restart
  *   skillmgr --help
  *
  * `open` starts the Nuxt server, opens the browser and exits as soon as the
@@ -50,6 +51,7 @@ function help(): void {
     skillmgr open [--port 4321] [--no-open]   Start the UI. Closes when the page closes.
     skillmgr close                            Stop a running instance.
     skillmgr list [--agent <id>]              List skills in the terminal.
+    skillmgr update                           Pull the latest version, rebuild and restart.
     skillmgr --help                           Show this help.
 
   Agents
@@ -188,6 +190,69 @@ function removeStateFile(): void {
   }
 }
 
+/**
+ * Updates the checkout this command runs from: git pull (when it is a git
+ * repo), bun install, bun run build. A running instance is stopped first and
+ * the browser is reopened afterwards.
+ */
+async function cmdUpdate(): Promise<void> {
+  const run = (args: string[]) => {
+    const result = spawnSync(args[0]!, args.slice(1), { cwd: ROOT, encoding: 'utf8' })
+    if (result.status !== 0) {
+      throw new Error(`${args.join(' ')} failed: ${(result.stderr || result.stdout).trim().split('\n').pop()}`)
+    }
+    return result.stdout
+  }
+
+  const wasRunning = existsSync(STATE_FILE)
+  if (wasRunning) await cmdClose()
+
+  // Four steps: stop, pull, install, build.
+  const bar = progress({ style: 'block', max: 4, size: 30 })
+  const step = (label: string) => bar.advance(1, label)
+
+  try {
+    bar.start('Updating Skill Manager')
+    await Bun.sleep(120) // let the bar paint before the first blocking step
+    if (wasRunning) step('Stopped the running instance')
+    else step('Ready')
+    await Bun.sleep(50)
+
+    if (existsSync(join(ROOT, '.git'))) {
+      // Feature branches may not exist on origin; fall back to the dev branch.
+      const branch = run(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).trim()
+      const pull = (ref: string) => run(['git', 'pull', '--ff-only', 'origin', ref])
+      try {
+        pull(branch === 'HEAD' ? 'dev' : branch)
+      } catch {
+        pull('dev')
+      }
+      step('Pulled latest changes')
+      await Bun.sleep(50)
+    } else {
+      step('Skipped pull (not a git checkout)')
+    }
+
+    bar.advance(0, 'Installing dependencies')
+    await Bun.sleep(50)
+    run([process.execPath, 'install'])
+    step('Dependencies installed')
+    await Bun.sleep(50)
+
+    bar.advance(0, 'Building the app')
+    await Bun.sleep(50)
+    run([process.execPath, 'run', 'build'])
+    step('App built')
+    await Bun.sleep(50)
+    bar.stop('Skill Manager updated')
+  } catch (error) {
+    bar.error(`Update failed: ${(error as Error).message}`)
+    process.exit(1)
+  }
+
+  if (wasRunning) await cmdOpen({ port: 4321, open: true })
+}
+
 async function cmdList(options: CliOptions): Promise<void> {
   const { listAllSkills, listSkills } = await import('../utils/skill-store')
   const { assertAgentId } = await import('../utils/agents')
@@ -212,6 +277,9 @@ switch (command) {
     break
   case 'list':
     await cmdList(options)
+    break
+  case 'update':
+    await cmdUpdate()
     break
   case 'help':
   case '--help':

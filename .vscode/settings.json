@@ -1,0 +1,8 @@
+{
+    "workbench.colorCustomizations": {
+        "tree.indentGuidesStroke": "#555555",
+        "[Atom One Dark]": {
+            "gitDecoration.modifiedResourceForeground": "#619eff"
+        }
+    }
+}
