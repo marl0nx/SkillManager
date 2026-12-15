@@ -23,10 +23,18 @@ const catalogLoaded = ref(false)
 const detail = ref<McpCatalogDetail | null>(null)
 const detailLoading = ref(false)
 
+const catalogPage = ref(1)
+const catalogPageSize = 12
+
 const filteredCatalog = computed(() => {
   return catalog.value
     .filter(e => catalogFilter.value === 'all' || (catalogFilter.value === 'official' ? e.official : e.verified))
     .filter(e => catalogCategory.value === 'all' || e.category === catalogCategory.value)
+})
+const pagedCatalog = computed(() => filteredCatalog.value.slice((catalogPage.value - 1) * catalogPageSize, catalogPage.value * catalogPageSize))
+
+watch([catalogQuery, catalogFilter, catalogCategory], () => {
+  catalogPage.value = 1
 })
 
 const catalogCategories = computed(() => [...new Set(catalog.value.map(e => e.category).filter(Boolean))].sort() as string[])
@@ -35,6 +43,7 @@ async function loadCatalog() {
   catalogLoading.value = true
   try {
     catalog.value = await runtime.searchCatalog(catalogQuery.value)
+    catalogPage.value = 1
     catalogLoaded.value = true
   } catch (error) {
     toast.add({ title: 'Catalog unavailable', description: (error as Error).message, color: 'error' })
@@ -380,45 +389,51 @@ async function onToggle(server: McpServerSummary, agent: AgentId) {
       >
         Loading catalog…
       </div>
-      <div
-        v-else-if="catalog.length"
-        class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-      >
-        <button
-          v-for="entry in catalog"
-          :key="entry.slug"
-          type="button"
-          class="text-left rounded-xl border border-default bg-elevated/45 p-4 hover:border-accented hover:bg-elevated transition-colors flex flex-col gap-2"
-          @click="openCatalogEntry(entry)"
+      <template v-else-if="pagedCatalog.length">
+        <div
+          class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
         >
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-medium text-highlighted truncate">
-                {{ entry.name }}
-              </p>
-              <p class="text-xs text-muted truncate">
-                {{ entry.author || 'Unknown author' }}<span v-if="entry.category">, {{ entry.category }}</span>
-              </p>
+          <button
+            v-for="entry in pagedCatalog"
+            :key="entry.slug"
+            type="button"
+            class="text-left rounded-xl border border-default bg-elevated/45 p-4 hover:border-accented hover:bg-elevated transition-colors flex flex-col gap-2"
+            @click="openCatalogEntry(entry)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-medium text-highlighted truncate">
+                  {{ entry.name }}
+                </p>
+                <p class="text-xs text-muted truncate">
+                  {{ entry.author || 'Unknown author' }}<span v-if="entry.category">, {{ entry.category }}</span>
+                </p>
+              </div>
+              <span
+                v-if="entry.official || entry.verified"
+                class="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+              >
+                {{ entry.official ? 'Official' : 'Verified' }}
+              </span>
             </div>
-            <span
-              v-if="entry.official || entry.verified"
-              class="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
-            >
-              {{ entry.official ? 'Official' : 'Verified' }}
-            </span>
-          </div>
-          <p class="text-sm text-toned line-clamp-2">
-            {{ entry.description }}
-          </p>
-          <div class="flex flex-wrap gap-1 mt-auto">
-            <span
-              v-for="tag in entry.tags.slice(0, 4)"
-              :key="tag"
-              class="rounded-full border border-default px-1.5 py-0.5 text-[10px] text-muted"
-            >{{ tag }}</span>
-          </div>
-        </button>
-      </div>
+            <p class="text-sm text-toned line-clamp-2">
+              {{ entry.description }}
+            </p>
+            <div class="flex flex-wrap gap-1 mt-auto">
+              <span
+                v-for="tag in entry.tags.slice(0, 4)"
+                :key="tag"
+                class="rounded-full border border-default px-1.5 py-0.5 text-[10px] text-muted"
+              >{{ tag }}</span>
+            </div>
+          </button>
+        </div>
+        <ListPager
+          v-model:page="catalogPage"
+          :page-size="catalogPageSize"
+          :total="filteredCatalog.length"
+        />
+      </template>
       <div
         v-else
         class="py-16 text-center"

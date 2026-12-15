@@ -187,24 +187,6 @@
 
 /* Page-load intro (app/components/IntroSplash.vue). Kept global because the
    eslint Tailwind plugin cannot see classes defined in scoped component CSS. */
-.intro-swoosh {
-  position: absolute;
-  width: 110vmax;
-  height: 26vmax;
-  border-radius: 999px;
-  pointer-events: none;
-  background: conic-gradient(from 190deg, transparent 0deg, rgb(251 248 243 / 0.12) 70deg, transparent 140deg);
-  filter: blur(28px);
-  opacity: 0;
-  transform: rotate(-18deg) translateX(-70vmax) scaleX(0.3);
-  animation: intro-swoosh 2.6s cubic-bezier(0.22, 0.8, 0.25, 1) 0ms both;
-}
-@keyframes intro-swoosh {
-  0% { opacity: 0; transform: rotate(-18deg) translateX(-70vmax) scaleX(0.3); }
-  30% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(-18deg) translateX(70vmax) scaleX(1.1); }
-}
-
 /* Agent marks: sit on a ring around the logo, the ring turns clockwise from
    the first frame, then each mark leaves its place and spirals inward. */
 /* Two nested elements so orbit and descent can animate independently:
@@ -316,5 +298,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro-swoosh, .intro-mark, .intro-logo, .intro-ring, .intro-word, .intro-leaving { animation: none !important; }
+  .intro-mark, .intro-logo, .intro-ring, .intro-word, .intro-leaving { animation: none !important; }
 }
