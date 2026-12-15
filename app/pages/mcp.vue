@@ -1,10 +1,59 @@
 <script setup lang="ts">
 import type { AgentId, McpInput, McpServer, McpServerSummary } from '#shared/types'
+import type { McpCatalogDetail, McpCatalogEntry } from '~/utils/mcp-catalog-types'
 import { agentIcon } from '~/utils/agent-icons'
 
 const { servers, pending, refresh, getServer, save, remove, sync, toggle } = useMcp()
 const { agents } = useAgents()
 const toast = useToast()
+
+const tab = ref<'installed' | 'catalog'>('installed')
+const catalogQuery = ref('')
+const catalog = ref<McpCatalogEntry[]>([])
+const catalogLoading = ref(false)
+const catalogLoaded = ref(false)
+const detail = ref<McpCatalogDetail | null>(null)
+const detailLoading = ref(false)
+
+async function loadCatalog() {
+  catalogLoading.value = true
+  try {
+    catalog.value = await $fetch<McpCatalogEntry[]>('/api/mcp/catalog/search', { query: { q: catalogQuery.value } })
+    catalogLoaded.value = true
+  } catch (error) {
+    toast.add({ title: 'Catalog unavailable', description: (error as Error).message, color: 'error' })
+  } finally {
+    catalogLoading.value = false
+  }
+}
+
+async function openCatalogEntry(entry: McpCatalogEntry) {
+  detail.value = { ...entry }
+  detailLoading.value = true
+  try {
+    detail.value = await $fetch<McpCatalogDetail>(`/api/mcp/catalog/${entry.slug}`)
+  } catch {
+    // keep the card data when the detail page cannot be loaded
+  } finally {
+    detailLoading.value = false
+  }
+}
+
+function useCatalogSuggestion() {
+  const entry = detail.value
+  if (!entry) return
+  const suggested = entry.suggested
+  editing.value = null
+  form.name = suggested?.name ?? entry.slug
+  form.transport = suggested?.transport ?? 'stdio'
+  form.command = suggested?.command ?? ''
+  form.argsText = (suggested?.args ?? []).join(' ')
+  form.url = suggested?.url ?? ''
+  form.envText = ''
+  form.targets = []
+  detail.value = null
+  editorOpen.value = true
+}
 
 const query = ref('')
 const agentFilter = ref<AgentId | 'all'>('all')
@@ -183,7 +232,118 @@ async function onToggle(server: McpServerSummary, agent: AgentId) {
       </div>
     </header>
 
-    <div class="flex flex-col gap-3 py-5">
+    <div
+      class="flex items-center gap-1 pt-5"
+      role="tablist"
+      aria-label="MCP views"
+    >
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="tab === 'installed'"
+        class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+        :class="tab === 'installed' ? 'bg-elevated text-highlighted' : 'text-muted hover:text-highlighted'"
+        @click="tab = 'installed'"
+      >
+        Installed
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="tab === 'catalog'"
+        class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+        :class="tab === 'catalog' ? 'bg-elevated text-highlighted' : 'text-muted hover:text-highlighted'"
+        @click="tab = 'catalog'; if (!catalogLoaded) loadCatalog()"
+      >
+        Catalog
+      </button>
+    </div>
+
+    <div
+      v-if="tab === 'catalog'"
+      class="flex flex-col gap-5 pt-5"
+    >
+      <form
+        class="flex flex-wrap gap-2"
+        @submit.prevent="loadCatalog"
+      >
+        <UInput
+          v-model="catalogQuery"
+          icon="i-lucide-search"
+          placeholder="Search the agenticskills.io MCP directory"
+          class="flex-1 min-w-60"
+          size="lg"
+        />
+        <UButton
+          type="submit"
+          icon="i-lucide-search"
+          label="Search"
+          size="lg"
+          :loading="catalogLoading"
+        />
+      </form>
+      <p class="text-xs text-muted -mt-2">
+        Catalog data comes from agenticskills.io. Entries are only added to configs after you review and save them; nothing is installed or executed.
+      </p>
+      <div
+        v-if="catalogLoading && !catalog.length"
+        class="py-16 text-center text-sm text-muted"
+      >
+        Loading catalog…
+      </div>
+      <div
+        v-else-if="catalog.length"
+        class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+      >
+        <button
+          v-for="entry in catalog"
+          :key="entry.slug"
+          type="button"
+          class="text-left rounded-xl border border-default bg-elevated/45 p-4 hover:border-accented hover:bg-elevated transition-colors flex flex-col gap-2"
+          @click="openCatalogEntry(entry)"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-medium text-highlighted truncate">
+                {{ entry.name }}
+              </p>
+              <p class="text-xs text-muted truncate">
+                {{ entry.author || 'Unknown author' }}<span v-if="entry.category">, {{ entry.category }}</span>
+              </p>
+            </div>
+            <span
+              v-if="entry.official || entry.verified"
+              class="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+            >
+              {{ entry.official ? 'Official' : 'Verified' }}
+            </span>
+          </div>
+          <p class="text-sm text-toned line-clamp-2">
+            {{ entry.description }}
+          </p>
+          <div class="flex flex-wrap gap-1 mt-auto">
+            <span
+              v-for="tag in entry.tags.slice(0, 4)"
+              :key="tag"
+              class="rounded-full border border-default px-1.5 py-0.5 text-[10px] text-muted"
+            >{{ tag }}</span>
+          </div>
+        </button>
+      </div>
+      <div
+        v-else
+        class="py-16 text-center"
+      >
+        <p class="text-sm text-muted">
+          No catalog entries found. Try another search term.
+        </p>
+      </div>
+    </div>
+
+    <div
+      v-if="tab === 'installed'"
+      class="flex flex-col gap-3 py-5"
+    >
       <div class="flex flex-wrap gap-2 items-center">
         <UInput
           v-model="query"
@@ -342,7 +502,89 @@ async function onToggle(server: McpServerSummary, agent: AgentId) {
       </div>
     </div>
 
-    <!-- Editor -->
+    <!-- Catalog detail -->
+    <UModal
+      :open="!!detail"
+      :title="detail?.name"
+      :description="detail?.author ? `by ${detail.author}` : undefined"
+      @update:open="(v: boolean) => { if (!v) detail = null }"
+    >
+      <template #body>
+        <div
+          v-if="detail"
+          class="flex flex-col gap-4"
+        >
+          <p class="text-sm text-toned">
+            {{ detail.description }}
+          </p>
+          <div class="flex flex-wrap gap-1">
+            <span
+              v-for="tag in detail.tags"
+              :key="tag"
+              class="rounded-full border border-default px-1.5 py-0.5 text-[10px] text-muted"
+            >{{ tag }}</span>
+          </div>
+          <div
+            v-if="detailLoading"
+            class="text-xs text-muted"
+          >
+            Loading setup details…
+          </div>
+          <div
+            v-else-if="detail.suggested"
+            class="rounded-lg border border-default bg-default/40 p-3"
+          >
+            <p class="text-xs font-medium text-highlighted mb-1">
+              Suggested config
+            </p>
+            <p class="text-xs font-mono text-muted break-all">
+              {{ detail.suggested.transport === 'stdio' ? `${detail.suggested.command ?? ''} ${(detail.suggested.args ?? []).join(' ')}` : detail.suggested.url }}
+            </p>
+          </div>
+          <div
+            v-else-if="detail.snippet"
+            class="rounded-lg border border-default bg-default/40 p-3"
+          >
+            <p class="text-xs font-medium text-highlighted mb-1">
+              Setup snippet
+            </p>
+            <pre class="text-xs font-mono text-muted whitespace-pre-wrap break-all">{{ detail.snippet }}</pre>
+          </div>
+          <p
+            v-else
+            class="text-xs text-muted"
+          >
+            No setup snippet found on the directory page. Use the directory link to read the server's own docs, then add it with "New server".
+          </p>
+          <UButton
+            :to="detail.url"
+            target="_blank"
+            external
+            icon="i-lucide-external-link"
+            color="neutral"
+            variant="outline"
+            label="Open on agenticskills.io"
+          />
+        </div>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton
+            label="Close"
+            color="neutral"
+            variant="ghost"
+            @click="detail = null"
+          />
+          <UButton
+            label="Add to configs"
+            icon="i-lucide-plus"
+            :disabled="!detail?.suggested"
+            @click="useCatalogSuggestion"
+          />
+        </div>
+      </template>
+    </UModal>
+
     <USlideover
       v-model:open="editorOpen"
       :title="editing ? `Edit ${editing.name}` : 'New MCP server'"
