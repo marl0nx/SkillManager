@@ -6,6 +6,7 @@ const { managed } = useHeartbeat()
 
 const AGENTS_COUNT = 8
 const home = computed(() => agents.value.find(a => a.id === 'global')?.dir ?? '.agents/skills')
+const { data: info } = useFetch<{ version: string }>('/api/system/info')
 </script>
 
 <template>
@@ -83,7 +84,7 @@ const home = computed(() => agents.value.find(a => a.id === 'global')?.dir ?? '.
             Version
           </dt>
           <dd class="font-mono">
-            0.1.0
+            {{ info?.version ?? '0.0.0' }}
           </dd>
         </div>
         <div>
