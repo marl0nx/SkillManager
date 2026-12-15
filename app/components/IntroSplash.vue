@@ -86,26 +86,28 @@ function playSwoosh() {
 }
 
 /**
- * Each agent mark orbits the logo on its own path, then spirals into it one
- * after another. `start` is the angle on the orbit (degrees), `arc` the sweep
- * before the pull-in, `at` the moment it leaves the orbit (ms).
+ * The agent marks orbit the logo clockwise at a constant speed. One by one
+ * (every `STAGGER` ms) a mark peels off its orbit and spirals inward while
+ * fading, so the ring empties from the first to the last mark.
+ * All marks share one rotation clock, so their spacing never changes.
  */
 const MARKS: AgentId[] = ['claude', 'opencode', 'codex', 'cursor', 'windsurf', 'cline', 'gemini', 'copilot']
 const ORBIT_RADIUS = 190
-const marks = MARKS.map((agent, i) => {
-  const start = (i / MARKS.length) * 360 - 90
-  return {
-    agent,
-    start,
-    // Alternate direction slightly so the orbit reads as motion, not a dial.
-    sweep: 110 + (i % 3) * 30,
-    at: 420 + i * 210
-  }
-})
+const ORBIT_SPEED = 70 // degrees per second, clockwise
+const STAGGER = 190 // ms between two marks starting their descent
+const DESCENT = 820 // ms a mark takes to reach the logo
+const FIRST_AT = 480 // ms before the first mark leaves the orbit
 
-/** Total time until the last mark lands, then the logo shakes and flashes. */
-const LAND_AT = 420 + (MARKS.length - 1) * 210 + 900
-const SHAKE_AT = LAND_AT + 260
+const marks = MARKS.map((agent, i) => ({
+  agent,
+  // Angle where the mark is when its descent begins (clockwise from the top).
+  angle: (i / MARKS.length) * 360 + (FIRST_AT + i * STAGGER) / 1000 * ORBIT_SPEED,
+  at: FIRST_AT + i * STAGGER
+}))
+
+/** Last mark lands, then the logo shakes and flashes. */
+const LAND_AT = FIRST_AT + (MARKS.length - 1) * STAGGER + DESCENT
+const SHAKE_AT = LAND_AT + 240
 </script>
 
 <template>
@@ -128,9 +130,10 @@ const SHAKE_AT = LAND_AT + 260
             class="intro-mark"
             :style="{
               '--r': `${ORBIT_RADIUS}px`,
-              '--start': `${mark.start}deg`,
-              '--sweep': `${mark.sweep}deg`,
-              '--at': `${mark.at}ms`
+              '--angle': `${mark.angle}deg`,
+              '--at': `${mark.at}ms`,
+              '--dur': `${DESCENT}ms`,
+              '--speed': `${ORBIT_SPEED}deg`
             }"
           >
             <AgentLogo
