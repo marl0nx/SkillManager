@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -14,6 +14,7 @@ import { log, outro, spinner } from '@clack/prompts'
  *   skillmgr open [--port 4321] [--no-open]   start the local UI for this session
  *   skillmgr close                             stop a running instance
  *   skillmgr list [--agent claude]             print skills from the terminal
+ *   skillmgr update                            pull the latest version, rebuild, restart
  *   skillmgr --help
  *
  * `open` starts the Nuxt server, opens the browser and exits as soon as the
@@ -50,6 +51,7 @@ function help(): void {
     skillmgr open [--port 4321] [--no-open]   Start the UI. Closes when the page closes.
     skillmgr close                            Stop a running instance.
     skillmgr list [--agent <id>]              List skills in the terminal.
+    skillmgr update                           Pull the latest version, rebuild and restart.
     skillmgr --help                           Show this help.
 
   Agents
@@ -188,6 +190,47 @@ function removeStateFile(): void {
   }
 }
 
+/**
+ * Updates the checkout this command runs from: git pull (when it is a git
+ * repo), bun install, bun run build. A running instance is stopped first and
+ * the browser is reopened afterwards.
+ */
+async function cmdUpdate(): Promise<void> {
+  const run = (args: string[]) => {
+    const result = spawnSync(args[0]!, args.slice(1), { cwd: ROOT, encoding: 'utf8' })
+    if (result.status !== 0) {
+      throw new Error(`${args.join(' ')} failed: ${(result.stderr || result.stdout).trim().split('\n').pop()}`)
+    }
+    return result.stdout
+  }
+
+  const wasRunning = existsSync(STATE_FILE)
+  if (wasRunning) await cmdClose()
+
+  const s = spinner()
+  s.start('Updating Skill Manager')
+  try {
+    if (existsSync(join(ROOT, '.git'))) {
+      // Feature branches may not exist on origin; fall back to the dev branch.
+      const branch = run(['git', 'rev-parse', '--abbrev-ref', 'HEAD']).trim()
+      const pull = (ref: string) => run(['git', 'pull', '--ff-only', 'origin', ref])
+      try {
+        pull(branch === 'HEAD' ? 'dev' : branch)
+      } catch {
+        pull('dev')
+      }
+    }
+    run([process.execPath, 'install'])
+    run([process.execPath, 'run', 'build'])
+    s.stop('Skill Manager updated')
+  } catch (error) {
+    s.stop(`Update failed: ${(error as Error).message}`)
+    process.exit(1)
+  }
+
+  if (wasRunning) await cmdOpen({ port: 4321, open: true })
+}
+
 async function cmdList(options: CliOptions): Promise<void> {
   const { listAllSkills, listSkills } = await import('../utils/skill-store')
   const { assertAgentId } = await import('../utils/agents')
@@ -212,6 +255,9 @@ switch (command) {
     break
   case 'list':
     await cmdList(options)
+    break
+  case 'update':
+    await cmdUpdate()
     break
   case 'help':
   case '--help':

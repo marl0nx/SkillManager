@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
 const base = process.argv[2] ?? 'http://127.0.0.1:4321'
+const token = process.argv[3] ?? ''
 const pages = [
   ['/', 'skills.png', null],
   ['/discover', 'discover.png', 'frontend'],
@@ -32,9 +33,16 @@ function findBrowser() {
 }
 
 const browser = await chromium.launch({ executablePath: findBrowser() })
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' })
+// Skip the intro splash and make sure the default dark theme is used.
+await context.addInitScript(() => {
+  sessionStorage.setItem('skillmgr-intro-played', '1')
+  localStorage.removeItem('skillmgr-color-mode')
+})
+const page = await context.newPage()
 for (const [path, file, query] of pages) {
-  await page.goto(base + path, { waitUntil: 'networkidle' })
+  const url = `${base}${path}${token ? `${path.includes('?') ? '&' : '?'}token=${token}` : ''}`
+  await page.goto(url, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1000)
   if (query) {
     await page.fill('input[placeholder*="Search e.g."]', query)

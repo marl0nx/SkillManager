@@ -82,7 +82,10 @@ skillmgr open --no-open          # do not launch the browser
 skillmgr close                   # stop a running instance
 skillmgr list                    # list skills in the terminal
 skillmgr list --agent claude     # list only one agent
+skillmgr update                  # pull the latest version, rebuild, restart
 ```
+
+`skillmgr update` pulls the latest code from the repository the command was installed from, runs `bun install` and `bun run build`, and restarts a running instance with the new build.
 
 While the page is open it sends a heartbeat. Close the tab (or press `Ctrl+C`) and the server exits on its own.
 
