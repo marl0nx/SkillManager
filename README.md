@@ -130,3 +130,20 @@ See [AGENTS.md](AGENTS.md) for architecture, conventions and the dependency patc
 ## License
 
 MIT
+
+## Brand marks
+
+Agent marks are rendered from the [Simple Icons](https://simpleicons.org) collection (`@iconify-json/simple-icons`, CC0 1.0) as monochrome glyphs; the global store uses a Lucide globe.
+
+| Agent | Icon | Source |
+| --- | --- | --- |
+| Claude Code | `claude` | [Simple Icons / Anthropic](https://simpleicons.org/?q=claude) |
+| Codex | `openai` | [Simple Icons / OpenAI](https://simpleicons.org/?q=openai) |
+| OpenCode | `opencode` | [Simple Icons / OpenCode](https://simpleicons.org/?q=opencode) |
+| Cursor | `cursor` | [Simple Icons / Cursor](https://simpleicons.org/?q=cursor) |
+| Windsurf | `windsurf` | [Simple Icons / Windsurf](https://simpleicons.org/?q=windsurf) |
+| Cline | `cline` | [Simple Icons / Cline](https://simpleicons.org/?q=cline) |
+| Gemini CLI | `googlegemini` | [Simple Icons / Google Gemini](https://simpleicons.org/?q=googlegemini) |
+| GitHub Copilot | `githubcopilot` | [Simple Icons / GitHub Copilot](https://simpleicons.org/?q=githubcopilot) |
+
+The SVG paths themselves are CC0 (no copyright), but the names and logos are trademarks of their owners. Skill Manager is not affiliated with or endorsed by any of them; the marks are used only to identify which agent a skill is installed for. If a trademark owner objects, the mark is removed and the agent falls back to a generic icon.
