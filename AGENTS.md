@@ -11,6 +11,15 @@ Instructions for AI agents working in this repository.
 - Before committing: `bun run lint`, `bun run typecheck`, `bun run test`.
 - When a feature branch is finished and merged into `dev` (or its work is fully done), delete it yourself: locally with `git branch -d <branch>` and remotely with `git push origin --delete <branch>`. Never delete `main` or `dev`.
 
+## Versioning
+
+- Releases are git tags `vMAJOR.MINOR.PATCH`, starting at `v0.1.0`.
+- Patch (`v0.1.1`): small fixes, typos, tweaks, dependency bumps.
+- Minor (`v0.2.0`): new features or larger changes.
+- Major (`v1.0.0`): breaking or very large changes — only when the maintainer decides.
+- The version lives in `package.json` and must match the tag. Bump it on a `chore/release-vX.Y.Z` branch before tagging.
+- Tag the commit that is merged to `main`, then push the tag: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.
+
 ## Runtime and tooling
 
 - Use **bun** as runtime and package manager: `bun install`, `bun run dev`, `bun run build`, `bun test`.

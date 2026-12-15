@@ -20,6 +20,8 @@ const recent = computed(() =>
   [...skills.value].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 3)
 )
 
+const { data: info } = useFetch<{ version: string }>('/api/system/info')
+
 const relative = (iso: string) => new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(
   Math.round((new Date(iso).getTime() - Date.now()) / 86400000),
   'day'
@@ -100,7 +102,7 @@ const relative = (iso: string) => new Intl.RelativeTimeFormat('en', { numeric: '
           </p>
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-[11px] text-dimmed">v0.1.0</span>
+          <span class="text-[11px] text-dimmed">v{{ info?.version ?? '0.0.0' }}</span>
           <UColorModeButton size="xs" />
         </div>
       </div>

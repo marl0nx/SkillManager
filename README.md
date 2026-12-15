@@ -148,3 +148,7 @@ Agent marks are rendered from the [Simple Icons](https://simpleicons.org) collec
 | GitHub Copilot | `githubcopilot` | [Simple Icons / GitHub Copilot](https://simpleicons.org/?q=githubcopilot) |
 
 The SVG paths themselves are CC0 (no copyright), but the names and logos are trademarks of their owners. Skill Manager is not affiliated with or endorsed by any of them; the marks are used only to identify which agent a skill is installed for. If a trademark owner objects, the mark is removed and the agent falls back to a generic icon.
+
+## Versioning
+
+Releases are git tags `vMAJOR.MINOR.PATCH`, starting at `v0.1.0`. Patch (`v0.1.1`) for small fixes, minor (`v0.2.0`) for new features or larger changes, major (`v1.0.0`) only when the maintainer decides. The version in `package.json` matches the tag.
